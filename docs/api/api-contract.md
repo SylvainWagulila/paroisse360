@@ -1,0 +1,1178 @@
+# Paroisse360 — Contrat API REST
+
+**Fichier :** `docs/api/api-contract.md`  
+**Version :** 1.0  
+**Statut :** Référence technique pour l’implémentation  
+**Backend :** Laravel REST API  
+**Frontend :** Flutter
+
+---
+
+## 1. Objectif
+
+Ce document définit le contrat de communication entre l’application Flutter Paroisse360 et son backend Laravel.
+
+Il précise :
+- Les conventions générales de l’API.
+- Les formats des requêtes et réponses JSON.
+- Les mécanismes d’authentification.
+- Les endpoints disponibles.
+- Les paramètres de recherche, filtrage et pagination.
+- Les règles de validation.
+- Les permissions nécessaires.
+- Les formats des rapports financiers PDF.
+
+Le backend et le frontend doivent respecter ce contrat afin de garantir une intégration cohérente.
+
+## 2. Conventions générales
+
+### 2.1 URL de base
+
+Toutes les routes doivent utiliser le préfixe :
+
+```text
+/api/v1
+```
+
+Exemple :
+
+```text
+http://localhost:8000/api/v1/members
+```
+
+En production, l’URL de base sera configurée dans l’environnement Flutter.
+
+### 2.2 Format des échanges
+
+L'API utilise exclusivement JSON pour les échanges de données, sauf pour les fichiers PDF.
+
+Headers standards :
+
+```http
+Accept: application/json
+Content-Type: application/json
+```
+
+Pour les routes protégées :
+
+```http
+Authorization: Bearer {token}
+```
+
+Les réponses JSON doivent utiliser UTF-8.
+
+### 2.3 Convention de nommage
+
+- Routes : pluriel, en anglais et en minuscules.
+- Champs JSON : `snake_case`.
+- Identifiants : numériques.
+- Dates : format ISO 8601.
+- Montants : valeurs décimales représentées sous forme de chaînes.
+- Codes de devise : ISO 4217, par exemple `USD` et `CDF`.
+
+Exemple :
+
+```json
+{
+  "id": 12,
+  "first_name": "Jean",
+  "last_name": "Mugabo",
+  "created_at": "2026-11-28T10:30:00Z"
+}
+```
+
+### 2.4 Gestion des dates
+
+Les dates envoyées et reçues par l'API doivent être au format ISO 8601.
+
+Exemple :
+
+```text
+2026-11-28T10:30:00Z
+```
+
+Pour les champs représentant uniquement une date :
+
+```text
+2026-11-28
+```
+
+Le backend doit gérer les dates de manière cohérente en UTC pour les timestamps. L'affichage dans Flutter doit tenir compte du fuseau horaire local.
+
+Le fuseau horaire officiel de la paroisse reste à confirmer.
+
+---
+
+## 3. Structure standard des réponses
+
+Toutes les réponses doivent respecter une structure cohérente.
+
+### 3.1 Réponse de succès
+
+```json
+{
+  "success": true,
+  "message": "Opération effectuée avec succès.",
+  "data": {
+    "id": 1
+  }
+}
+```
+
+Le champ `data` contient la ressource ou le résultat de l'opération.
+
+### 3.2 Réponse avec collection paginée
+
+```json
+{
+  "success": true,
+  "message": "Liste récupérée avec succès.",
+  "data": [
+    {
+      "id": 1,
+      "first_name": "Jean",
+      "last_name": "Mugabo"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "per_page": 15,
+    "total": 120,
+    "last_page": 8
+  }
+}
+```
+
+Les collections doivent être paginées côté backend.
+
+### 3.3 Réponse d'erreur
+
+```json
+{
+  "success": false,
+  "message": "Les données fournies sont invalides.",
+  "code": "VALIDATION_ERROR",
+  "errors": {
+    "email": [
+      "L'adresse email est invalide."
+    ]
+  }
+}
+```
+
+Le champ `errors` peut être absent lorsqu'il n'y a pas d'erreurs de validation détaillées.
+
+### 3.4 Codes HTTP
+
+| Code | Utilisation |
+|---|---|
+| 200 | Requête réussie |
+| 201 | Ressource créée |
+| 204 | Opération réussie sans contenu |
+| 400 | Requête incorrecte |
+| 401 | Utilisateur non authentifié |
+| 403 | Permission insuffisante |
+| 404 | Ressource introuvable |
+| 409 | Conflit de données |
+| 422 | Erreur de validation |
+| 429 | Trop de requêtes |
+| 500 | Erreur interne du serveur |
+
+Le backend ne doit jamais exposer les traces d'erreurs, informations sensibles ou détails internes en production.
+
+---
+
+## 4. Authentification et gestion des utilisateurs
+
+### 4.1 Mécanisme d'authentification
+
+L'application utilise Laravel Sanctum avec des tokens Bearer pour l'authentification mobile.
+
+Après une connexion réussie, le backend retourne un token. Flutter doit le conserver dans un stockage sécurisé, par exemple `flutter_secure_storage`.
+
+Toutes les routes protégées doivent vérifier le token et l'état actif du compte.
+
+### 4.2 Connexion
+
+**POST** `/auth/login`
+
+Requête :
+
+```json
+{
+  "email": "admin@paroisse.com",
+  "password": "password"
+}
+```
+
+Réponse :
+
+```json
+{
+  "success": true,
+  "message": "Connexion réussie.",
+  "data": {
+    "token": "1|example_token",
+    "token_type": "Bearer",
+    "user": {
+      "id": 1,
+      "name": "Administrateur",
+      "email": "admin@paroisse.com",
+      "is_active": true,
+      "roles": [
+        "admin"
+      ],
+      "permissions": [
+        "members.view",
+        "members.create",
+        "members.update",
+        "members.archive"
+      ]
+    }
+  }
+}
+```
+
+Règles :
+- Les identifiants doivent être vérifiés côté backend.
+- Un compte désactivé ne peut pas se connecter.
+- Les mots de passe ne doivent jamais être retournés.
+- Le token doit être généré après authentification réussie.
+
+Le mode de connexion définitif (email ou nom d'utilisateur) reste à confirmer.
+
+### 4.3 Déconnexion
+
+**POST** `/auth/logout`
+
+Header :
+
+```http
+Authorization: Bearer {token}
+```
+
+Réponse :
+
+```json
+{
+  "success": true,
+  "message": "Déconnexion réussie."
+}
+```
+
+Le backend doit révoquer le token courant.
+
+### 4.4 Utilisateur connecté
+
+**GET** `/auth/me`
+
+Réponse :
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": 1,
+    "name": "Administrateur",
+    "email": "admin@paroisse.com",
+    "is_active": true,
+    "roles": [
+      "admin"
+    ],
+    "permissions": [
+      "members.view",
+      "members.create",
+      "members.update",
+      "members.archive"
+    ]
+  }
+}
+```
+
+### 4.5 Modification du profil
+
+**PUT** `/auth/profile`
+
+Requête :
+
+```json
+{
+  "name": "Jean Administrateur",
+  "email": "admin@paroisse.com"
+}
+```
+
+La réponse retourne les informations actualisées de l'utilisateur.
+
+### 4.6 Modification du mot de passe
+
+**PUT** `/auth/password`
+
+Requête :
+
+```json
+{
+  "current_password": "old_password",
+  "password": "new_password",
+  "password_confirmation": "new_password"
+}
+```
+
+Le backend vérifie le mot de passe actuel avant toute modification.
+
+### 4.7 Gestion des utilisateurs
+
+Ces routes sont réservées aux administrateurs autorisés.
+
+| Méthode | Endpoint | Description |
+|---|---|---|
+| GET | `/users` | Liste des utilisateurs |
+| POST | `/users` | Créer un utilisateur |
+| GET | `/users/{id}` | Détails d'un utilisateur |
+| PUT | `/users/{id}` | Modifier un utilisateur |
+| PATCH | `/users/{id}/status` | Activer ou désactiver un compte |
+| PUT | `/users/{id}/roles` | Attribuer des rôles |
+
+Exemple de création :
+
+```json
+{
+  "name": "Trésorier",
+  "email": "tresorier@paroisse.com",
+  "password": "temporary_password",
+  "roles": [
+    "treasurer"
+  ]
+}
+```
+
+L'attribution des rôles doit être validée côté backend. Un utilisateur ne peut pas s'attribuer des permissions supplémentaires.
+
+---
+
+## 5. Gestion des fidèles
+
+### 5.1 Liste des fidèles
+
+**GET** `/members`
+
+Paramètres disponibles :
+
+| Paramètre | Description |
+|---|---|
+| `search` | Recherche par nom, téléphone ou email |
+| `status` | `active` ou `archived` |
+| `gender` | Filtrer par sexe |
+| `group_id` | Filtrer par groupe, si cette relation est retenue |
+| `page` | Numéro de page |
+| `per_page` | Nombre de résultats par page |
+| `sort_by` | Champ de tri autorisé |
+| `sort_order` | `asc` ou `desc` |
+
+Exemple :
+
+```text
+GET /members?search=Jean&status=active&page=1&per_page=15
+```
+
+### 5.2 Création d'un fidèle
+
+**POST** `/members`
+
+Requête :
+
+```json
+{
+  "first_name": "Jean",
+  "last_name": "Mugabo",
+  "post_name": "Kambale",
+  "phone": "+243900000000",
+  "email": "jean@example.com",
+  "gender": "male",
+  "date_of_birth": "2000-05-12",
+  "address": "Goma",
+  "group_id": null,
+  "registration_date": "2026-11-28",
+  "notes": "Nouveau membre"
+}
+```
+
+Les champs optionnels peuvent être omis ou envoyés à `null`.
+
+Le backend génère automatiquement l'identifiant métier du fidèle, si un tel identifiant est retenu dans le modèle final.
+
+### 5.3 Détails d'un fidèle
+
+**GET** `/members/{id}`
+
+Retourne les informations détaillées du fidèle.
+
+### 5.4 Modification d'un fidèle
+
+**PUT** `/members/{id}`
+
+Requête :
+
+```json
+{
+  "first_name": "Jean",
+  "last_name": "Mugabo",
+  "phone": "+243900000001",
+  "address": "Goma, RDC",
+  "notes": "Informations actualisées"
+}
+```
+
+### 5.5 Archivage d'un fidèle
+
+**POST** `/members/{id}/archive`
+
+Requête :
+
+```json
+{
+  "reason": "Départ de la paroisse"
+}
+```
+
+L'archivage ne supprime pas physiquement le fidèle.
+
+### 5.6 Réactivation d'un fidèle
+
+**POST** `/members/{id}/restore`
+
+Permet de réactiver un fidèle précédemment archivé, sous réserve des permissions.
+
+---
+
+## 6. Gestion des événements
+
+### 6.1 Liste des événements
+
+**GET** `/events`
+
+Paramètres :
+
+- `search`
+- `status`
+- `type`
+- `start_date`
+- `end_date`
+- `page`
+- `per_page`
+- `sort_by`
+- `sort_order`
+
+### 6.2 Création d'un événement
+
+**POST** `/events`
+
+Requête :
+
+```json
+{
+  "title": "Culte dominical",
+  "description": "Culte principal de la paroisse.",
+  "type": "worship",
+  "start_at": "2026-12-06T08:00:00Z",
+  "end_at": "2026-12-06T11:00:00Z",
+  "location": "Église principale",
+  "manager_id": 3,
+  "status": "planned",
+  "budget": "100.00",
+  "currency_code": "USD"
+}
+```
+
+Le champ `budget` est facultatif.
+
+### 6.3 Détails d'un événement
+
+**GET** `/events/{id}`
+
+### 6.4 Modification d'un événement
+
+**PUT** `/events/{id}`
+
+### 6.5 Annulation d'un événement
+
+**POST** `/events/{id}/cancel`
+
+Requête :
+
+```json
+{
+  "reason": "Événement reporté."
+}
+```
+
+L'annulation doit être contrôlée par les permissions définies.
+
+---
+
+## 7. Gestion des contributions
+
+Les contributions comprennent notamment :
+- Dîmes.
+- Offrandes ordinaires.
+- Offrandes spéciales.
+- Dons.
+- Contributions liées aux événements.
+- Autres contributions.
+
+Aucun paiement Mobile Money n'est exécuté par l'application. Le moyen de paiement est uniquement enregistré.
+
+### 7.1 Liste des contributions
+
+**GET** `/contributions`
+
+Paramètres :
+
+| Paramètre | Description |
+|---|---|
+| `search` | Référence ou nom du fidèle |
+| `category_id` | Catégorie |
+| `member_id` | Fidèle concerné |
+| `event_id` | Événement associé |
+| `payment_method` | Moyen de paiement |
+| `start_date` | Date de début |
+| `end_date` | Date de fin |
+| `currency_code` | Devise |
+| `status` | Statut |
+| `page` | Page |
+| `per_page` | Résultats par page |
+
+### 7.2 Création d'une contribution
+
+**POST** `/contributions`
+
+Requête :
+
+```json
+{
+  "member_id": 12,
+  "category_id": 1,
+  "event_id": null,
+  "amount": "50.00",
+  "currency_code": "USD",
+  "contribution_date": "2026-11-28",
+  "payment_method": "cash",
+  "notes": "Contribution dominicale"
+}
+```
+
+Pour une contribution anonyme, `member_id` peut être `null`.
+
+Le backend doit automatiquement :
+- Générer une référence unique.
+- Identifier l'utilisateur qui enregistre la contribution.
+- Définir le statut initial.
+- Vérifier la devise et la catégorie.
+- Enregistrer les données de manière cohérente.
+
+### 7.3 Détails d'une contribution
+
+**GET** `/contributions/{id}`
+
+### 7.4 Modification d'une contribution
+
+**PUT** `/contributions/{id}`
+
+La modification doit respecter les permissions et les règles de traçabilité financière.
+
+### 7.5 Annulation d'une contribution
+
+**POST** `/contributions/{id}/cancel`
+
+Requête :
+
+```json
+{
+  "reason": "Erreur de saisie du montant."
+}
+```
+
+Une contribution annulée reste conservée dans la base de données pour assurer la traçabilité.
+
+---
+
+## 8. Gestion des dépenses
+
+### 8.1 Liste des dépenses
+
+**GET** `/expenses`
+
+Paramètres :
+
+- `search`
+- `category_id`
+- `event_id`
+- `payment_method`
+- `currency_code`
+- `start_date`
+- `end_date`
+- `status`
+- `page`
+- `per_page`
+
+### 8.2 Création d'une dépense
+
+**POST** `/expenses`
+
+Requête :
+
+```json
+{
+  "label": "Achat de matériel",
+  "description": "Achat de matériel pour les activités.",
+  "category_id": 1,
+  "event_id": null,
+  "amount": "75.00",
+  "currency_code": "USD",
+  "expense_date": "2026-11-28",
+  "payment_method": "cash",
+  "notes": "Dépense validée"
+}
+```
+
+Le backend génère automatiquement une référence unique et identifie l'utilisateur ayant enregistré la dépense.
+
+### 8.3 Détails d'une dépense
+
+**GET** `/expenses/{id}`
+
+### 8.4 Modification d'une dépense
+
+**PUT** `/expenses/{id}`
+
+### 8.5 Annulation d'une dépense
+
+**POST** `/expenses/{id}/cancel`
+
+Requête :
+
+```json
+{
+  "reason": "Dépense enregistrée par erreur."
+}
+```
+
+Une dépense annulée ne doit plus être incluse dans les totaux financiers actifs.
+
+---
+
+## 9. Catégories et devises
+
+Les catégories et devises sont des données de référence utilisées par Flutter pour construire les formulaires et filtres.
+
+### 9.1 Catégories des contributions
+
+**GET** `/contribution-categories`
+
+Réponse indicative :
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "name": "Dîme",
+      "slug": "tithe",
+      "is_active": true
+    },
+    {
+      "id": 2,
+      "name": "Offrande",
+      "slug": "offering",
+      "is_active": true
+    }
+  ]
+}
+```
+
+### 9.2 Catégories des dépenses
+
+**GET** `/expense-categories`
+
+Retourne les catégories disponibles.
+
+### 9.3 Devises
+
+**GET** `/currencies`
+
+Réponse indicative :
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "code": "USD",
+      "name": "Dollar américain",
+      "symbol": "$",
+      "is_active": true
+    },
+    {
+      "code": "CDF",
+      "name": "Franc congolais",
+      "symbol": "FC",
+      "is_active": true
+    }
+  ]
+}
+```
+
+Les devises définitives doivent correspondre à celles configurées dans la base de données.
+
+---
+
+## 10. Tableau de bord
+
+### 10.1 Statistiques générales
+
+**GET** `/dashboard/summary`
+
+Paramètres :
+
+- `start_date`
+- `end_date`
+- `currency_code`
+
+Réponse indicative :
+
+```json
+{
+  "success": true,
+  "data": {
+    "members": {
+      "total": 250,
+      "active": 230,
+      "archived": 20
+    },
+    "events": {
+      "upcoming": 4
+    },
+    "finances": [
+      {
+        "currency_code": "USD",
+        "total_contributions": "2500.00",
+        "total_expenses": "850.00",
+        "balance": "1650.00"
+      },
+      {
+        "currency_code": "CDF",
+        "total_contributions": "500000.00",
+        "total_expenses": "150000.00",
+        "balance": "350000.00"
+      }
+    ]
+  }
+}
+```
+
+Les montants doivent être calculés côté backend à partir des transactions valides.
+
+Il est interdit de mélanger les montants de devises différentes dans un même total.
+
+### 10.2 Données des graphiques
+
+**GET** `/dashboard/charts`
+
+Paramètres :
+
+- `start_date`
+- `end_date`
+- `currency_code`
+- `group_by` : `day`, `month` ou `year`.
+
+Retourne les données nécessaires aux graphiques des contributions et des dépenses.
+
+Exemple :
+
+```json
+{
+  "success": true,
+  "data": {
+    "contributions": [
+      {
+        "period": "2026-11",
+        "amount": "1200.00"
+      }
+    ],
+    "expenses": [
+      {
+        "period": "2026-11",
+        "amount": "450.00"
+      }
+    ]
+  }
+}
+```
+
+### 10.3 Activités récentes
+
+**GET** `/dashboard/recent-activities`
+
+Retourne les dernières contributions, dépenses et activités pertinentes accessibles à l'utilisateur connecté.
+
+### 10.4 Événements à venir
+
+**GET** `/dashboard/upcoming-events`
+
+Retourne les prochains événements selon les permissions de l'utilisateur.
+
+---
+
+## 11. Rapports financiers PDF
+
+Le rapport financier permet de consulter et d'exporter les recettes et dépenses de la paroisse sur une période donnée.
+
+### 11.1 Génération d'un rapport PDF
+
+**GET** `/reports/financial/pdf`
+
+Paramètres obligatoires ou conditionnels :
+
+| Paramètre | Description |
+|---|---|
+| `start_date` | Date de début |
+| `end_date` | Date de fin |
+| `currency_code` | Devise du rapport |
+| `include_details` | Inclure ou non les opérations détaillées |
+
+Exemple :
+
+```text
+GET /reports/financial/pdf?start_date=2026-11-01&end_date=2026-11-30&currency_code=USD&include_details=true
+```
+
+La réponse doit être un fichier PDF.
+
+Headers attendus :
+
+```http
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="rapport-financier.pdf"
+```
+
+### 11.2 Contenu minimal du rapport
+
+Le PDF doit contenir :
+- Nom et identité de la paroisse.
+- Titre du rapport.
+- Période concernée.
+- Date et utilisateur ayant généré le rapport.
+- Total des contributions.
+- Répartition des contributions par catégorie.
+- Total des dépenses.
+- Répartition des dépenses par catégorie.
+- Solde de la période.
+- Devise utilisée.
+- Détails des opérations si demandés.
+
+### 11.3 Règles de calcul
+
+- Les transactions annulées sont exclues des totaux actifs.
+- Les devises ne doivent jamais être mélangées.
+- Le solde correspond aux contributions moins les dépenses sur la période.
+- La période doit être valide.
+- Seuls les utilisateurs autorisés peuvent générer le rapport.
+
+Le PDF doit être généré côté backend afin de garantir la cohérence des données.
+
+---
+
+## 12. Pagination, recherche et filtrage
+
+Toutes les listes importantes doivent supporter la pagination côté serveur.
+
+Paramètres standards :
+
+```text
+?page=1
+&per_page=15
+&search=Jean
+&sort_by=created_at
+&sort_order=desc
+```
+
+Règles :
+- `page` commence à 1.
+- `per_page` possède une valeur par défaut de 15.
+- Une limite maximale doit être appliquée à `per_page`.
+- Les champs de tri doivent être contrôlés par une liste blanche.
+- Les filtres doivent être combinables.
+- La recherche doit être effectuée côté backend.
+
+Flutter ne doit pas télécharger toutes les données pour effectuer localement la pagination.
+
+---
+
+## 13. Permissions et sécurité
+
+Les permissions doivent être vérifiées exclusivement côté backend.
+
+Les contrôles de visibilité dans Flutter servent uniquement à améliorer l'expérience utilisateur. Ils ne remplacent jamais les contrôles de sécurité Laravel.
+
+Exemples de permissions :
+
+```text
+dashboard.view
+
+members.view
+members.create
+members.update
+members.archive
+members.restore
+
+events.view
+events.create
+events.update
+events.cancel
+
+contributions.view
+contributions.create
+contributions.update
+contributions.cancel
+
+expenses.view
+expenses.create
+expenses.update
+expenses.cancel
+
+reports.financial.view
+reports.financial.export
+
+users.view
+users.create
+users.update
+users.manage_roles
+```
+
+Les rôles initiaux prévus par le SFD sont :
+- Administrateur de la paroisse.
+- Trésorier.
+- Secrétaire / administrateur.
+- Responsable des activités.
+
+La matrice définitive des permissions doit être cohérente avec le SFD.
+
+### Règles obligatoires
+
+1. Toutes les routes métier sont protégées par authentification.
+2. Les permissions sont vérifiées pour chaque opération sensible.
+3. Un utilisateur désactivé ne peut plus accéder aux routes protégées.
+4. Les mots de passe sont hachés.
+5. Les tokens peuvent être révoqués.
+6. Les données financières sensibles doivent être tracées.
+7. Les erreurs ne doivent pas exposer les informations internes.
+8. Les validations sont effectuées côté backend.
+9. Les requêtes doivent être protégées contre les accès non autorisés aux ressources.
+10. Les fichiers générés ou justificatifs ne doivent pas être accessibles publiquement sans autorisation.
+
+---
+
+## 14. Règles de validation des données
+
+### 14.1 Montants
+
+Les montants :
+- Doivent être strictement positifs.
+- Doivent respecter la précision décimale définie en base.
+- Doivent être envoyés sous forme de chaînes.
+- Doivent être associés à une devise valide.
+
+Exemple :
+
+```json
+{
+  "amount": "125.50",
+  "currency_code": "USD"
+}
+```
+
+Ne jamais utiliser de calculs monétaires imprécis avec des nombres flottants côté frontend.
+
+### 14.2 Fidèles
+
+- Le prénom et le nom sont obligatoires.
+- L'email doit être valide lorsqu'il est fourni.
+- Le téléphone doit respecter le format accepté.
+- La date de naissance ne doit pas être dans le futur.
+- Un fidèle archivé ne doit pas être traité comme un fidèle actif.
+
+Les champs exacts restent alignés sur le modèle de données validé.
+
+### 14.3 Événements
+
+- Le titre est obligatoire.
+- La date de fin doit être postérieure à la date de début.
+- Le statut doit appartenir aux valeurs autorisées.
+- Le responsable, s'il est renseigné, doit exister et être valide.
+
+### 14.4 Contributions et dépenses
+
+- Le montant doit être positif.
+- La devise doit exister et être active.
+- La catégorie doit exister et être valide.
+- La date doit être valide.
+- Le moyen de paiement doit appartenir à une valeur autorisée.
+- L'utilisateur responsable de l'enregistrement est déterminé par le token, jamais par une valeur libre envoyée par Flutter.
+
+### 14.5 Moyens de paiement
+
+Valeurs initiales proposées :
+
+```text
+cash
+mobile_money
+bank_transfer
+other
+```
+
+Ces valeurs décrivent le moyen de paiement utilisé. Elles ne représentent pas une intégration à un fournisseur de paiement.
+
+---
+
+## 15. Gestion des erreurs côté Flutter
+
+Flutter doit interpréter les réponses selon leur code HTTP et leur code métier.
+
+Comportement attendu :
+
+| Situation | Comportement Flutter |
+|---|---|
+| 401 | Effacer la session invalide et rediriger vers la connexion |
+| 403 | Afficher un message de permission insuffisante |
+| 404 | Afficher une ressource introuvable |
+| 422 | Afficher les erreurs dans les formulaires |
+| 429 | Informer l'utilisateur qu'il doit patienter |
+| 500 | Afficher un message d'erreur générique |
+
+En cas d'erreur réseau, l'application doit afficher un message compréhensible et permettre une nouvelle tentative lorsque cela est pertinent.
+
+Le MVP ne prévoit pas de synchronisation hors ligne complète.
+
+---
+
+## 16. Organisation indicative des routes
+
+Résumé des endpoints :
+
+| Domaine | Méthode | Endpoint |
+|---|---|---|
+| Auth | POST | `/auth/login` |
+| Auth | POST | `/auth/logout` |
+| Auth | GET | `/auth/me` |
+| Auth | PUT | `/auth/profile` |
+| Auth | PUT | `/auth/password` |
+| Utilisateurs | GET | `/users` |
+| Utilisateurs | POST | `/users` |
+| Utilisateurs | GET | `/users/{id}` |
+| Utilisateurs | PUT | `/users/{id}` |
+| Utilisateurs | PATCH | `/users/{id}/status` |
+| Utilisateurs | PUT | `/users/{id}/roles` |
+| Fidèles | GET | `/members` |
+| Fidèles | POST | `/members` |
+| Fidèles | GET | `/members/{id}` |
+| Fidèles | PUT | `/members/{id}` |
+| Fidèles | POST | `/members/{id}/archive` |
+| Fidèles | POST | `/members/{id}/restore` |
+| Événements | GET | `/events` |
+| Événements | POST | `/events` |
+| Événements | GET | `/events/{id}` |
+| Événements | PUT | `/events/{id}` |
+| Événements | POST | `/events/{id}/cancel` |
+| Contributions | GET | `/contributions` |
+| Contributions | POST | `/contributions` |
+| Contributions | GET | `/contributions/{id}` |
+| Contributions | PUT | `/contributions/{id}` |
+| Contributions | POST | `/contributions/{id}/cancel` |
+| Dépenses | GET | `/expenses` |
+| Dépenses | POST | `/expenses` |
+| Dépenses | GET | `/expenses/{id}` |
+| Dépenses | PUT | `/expenses/{id}` |
+| Dépenses | POST | `/expenses/{id}/cancel` |
+| Référentiels | GET | `/contribution-categories` |
+| Référentiels | GET | `/expense-categories` |
+| Référentiels | GET | `/currencies` |
+| Dashboard | GET | `/dashboard/summary` |
+| Dashboard | GET | `/dashboard/charts` |
+| Dashboard | GET | `/dashboard/recent-activities` |
+| Dashboard | GET | `/dashboard/upcoming-events` |
+| Rapports | GET | `/reports/financial/pdf` |
+
+Les endpoints sont versionnés sous `/api/v1`.
+
+---
+
+## 17. Responsabilités du backend Laravel
+
+Le backend doit :
+- Déclarer les routes dans les fichiers API Laravel.
+- Utiliser des Form Requests pour les validations.
+- Utiliser des Policies ou middleware pour les permissions.
+- Utiliser des Services pour la logique métier lorsque nécessaire.
+- Utiliser des API Resources pour standardiser les réponses.
+- Utiliser des transactions SQL pour les opérations financières sensibles.
+- Générer les références métier uniques.
+- Gérer la pagination, la recherche et les filtres.
+- Générer les rapports PDF.
+- Enregistrer les actions sensibles dans les journaux d'activité.
+
+Les contrôleurs doivent rester légers et ne pas contenir toute la logique métier.
+
+## 18. Responsabilités du frontend Flutter
+
+Le frontend doit :
+- Centraliser l'URL de base de l'API.
+- Utiliser Dio pour les requêtes HTTP.
+- Ajouter automatiquement le token Bearer aux requêtes protégées.
+- Gérer les erreurs HTTP de manière centralisée.
+- Utiliser des modèles pour représenter les réponses JSON.
+- Séparer les sources de données, repositories et interfaces utilisateur.
+- Respecter les permissions retournées par le backend pour adapter l'interface.
+- Gérer les états de chargement, succès, erreur et absence de données.
+- Télécharger et partager les rapports PDF.
+- Ne jamais considérer les contrôles d'interface comme une sécurité suffisante.
+
+## 19. Points à confirmer avant finalisation
+
+Les éléments suivants doivent être confirmés avec le SFD, le document de base de données et les décisions du groupe :
+
+- Mode de connexion : email ou nom d'utilisateur.
+- Nom officiel de la paroisse.
+- Devises effectivement utilisées.
+- Fuseau horaire officiel.
+- Champs définitifs du fidèle.
+- Utilisation ou non des groupes de fidèles.
+- Matrice exacte des permissions.
+- Catégories définitives des contributions et dépenses.
+- Format des références métier.
+- Format détaillé du PDF.
+- Politique exacte de modification et d'annulation des transactions financières.
+
+Ne pas inventer ces décisions pendant l'implémentation. Les signaler et demander validation lorsqu'elles bloquent une fonctionnalité.
+
+## 20. Critères de validation
+
+Le contrat API est considéré comme correctement implémenté lorsque :
+
+- Toutes les routes documentées existent.
+- Les réponses respectent les structures définies.
+- L'authentification fonctionne avec Bearer token.
+- Les permissions sont réellement appliquées côté backend.
+- Les opérations CRUD fonctionnent.
+- L'archivage des fidèles conserve leurs données.
+- Les annulations financières conservent une trace.
+- Les filtres et la pagination fonctionnent côté serveur.
+- Les statistiques sont calculées à partir des données réelles.
+- Les devises sont traitées séparément.
+- Le rapport financier PDF est généré correctement.
+- Les erreurs de validation sont exploitables par Flutter.
+- Les endpoints essentiels disposent de tests automatisés.
+
+---
+
+**Fin du document — Contrat API REST Paroisse360 v1.0**
