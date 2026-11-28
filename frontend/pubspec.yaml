@@ -1,0 +1,39 @@
+name: paroisse360
+description: "Paroisse360 — application mobile de gestion paroissiale."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI — Material 3 officiel Flutter (le package flutter/material.dart est
+  # déprécié depuis Flutter 3.47).
+  material_ui: ^1.1.0
+
+  # État, navigation et réseau
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.4
+  dio: ^5.11.1
+
+  # Configuration et stockage sécurisé
+  flutter_dotenv: ^6.0.2
+  flutter_secure_storage: ^11.2.0
+
+  # Design System et futurs graphiques
+  google_fonts: ^9.0.0
+  fl_chart: ^1.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - .env
