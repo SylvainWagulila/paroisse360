@@ -307,6 +307,21 @@ Pas de token en clair, mot de passe en clair, intégration réelle de paiement M
 - Seeders/factories permettent démonstration du MVP.
 - Tests des validations, permissions, annulations, relations et principaux agrégats.
 
+## 13. Notes d'implémentation — Phase 3
+
+**Date :** 30 novembre 2026.
+
+Les migrations Laravel implémentent les tables du présent document. Les précisions suivantes documentent les écarts assumés et les points encore ouverts :
+
+- **`users`** : les colonnes Laravel `email_verified_at` et `remember_token` sont conservées. `email` et `username` sont nullables et uniques séparément ; `phone`, `is_active` et `last_login_at` ont été ajoutés par migration complémentaire. La règle « email ou username requis » sera appliquée par la validation applicative.
+- **Rôles et permissions** : `spatie/laravel-permission` 8.5.1 est installé et ses migrations officielles sont utilisées. Le jeu de permissions seedé reprend l'union des permissions documentées ici et dans le contrat API : `events.cancel` remplace `events.archive`, et `members.restore`, `users.deactivate` / `users.manage_roles`, `settings.view` / `settings.update` sont inclus. La matrice exacte par rôle reste à valider.
+- **Groupes de fidèles** : les tables `member_groups` et `member_group_member` sont créées car documentées comme option. La relation many-to-many est conservée. Aucun groupe initial n'est seedé et aucune administration n'est développée tant que la décision « groupes retenus ou non » n'est pas confirmée.
+- **`members.first_name`** : la colonne reste nullable conformément au présent document, alors que le SFD décrit le prénom comme obligatoire. La validation API devra trancher. `registration_date` n'a pas de valeur par défaut au niveau SQL : elle sera définie par l'application.
+- **Montants financiers** : `DECIMAL(15,2)` est utilisé pour `amount` et `collection_target`. La stricte positivité et les statuts autorisés seront vérifiés par les Form Requests et services métier, sans contrainte `CHECK` SQL, conformément à la section 7.
+- **Références métier** : `member_number`, `reference` (contributions) et `reference` (dépenses) sont uniques en base. Leur génération atomique sera implémentée avec les services métier des phases suivantes.
+- **`parish_settings`** : une seule ligne est créée par le seeder. `timezone` reste nullable et `default_currency_id` est renseigné avec `USD` (devise proposée) en attendant la validation des paramètres officiels.
+- **Données de démonstration** : `DatabaseSeeder` ne seede que les données de référence. `DemoDataSeeder` est séparé et doit être lancé explicitement ; il génère un mot de passe aléatoire si `DEMO_SEED_PASSWORD` n'est pas fourni.
+
 ---
 
 **Document suivant :** `docs/architecture/architecture.md` — architecture backend Laravel, frontend Flutter, flux de données, sécurité, structure de dossiers et conventions.

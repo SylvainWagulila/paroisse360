@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
-**Dernière mise à jour :** 28 novembre 2026
-**Version du suivi :** 1.0
+**Dernière mise à jour :** 30 novembre 2026
+**Version du suivi :** 1.1
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,16 +10,17 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 0/1 — Initialisation du repository et socle technique |
+| Phase actuelle | Phase 3 — Base de données & fondations métier |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, modules métier `NOT_STARTED` |
 | Frontend Flutter | Socle `TESTED`, modules métier `NOT_STARTED` |
 | Intégration API réelle | `NOT_STARTED` (hors route de santé) |
-| Modules métier | `NOT_STARTED` |
+| Modules métier | `NOT_STARTED` (schéma et modèles préparés) |
 | Livraison Android | APK debug généré, exécution appareil `BLOCKED` |
 
-Le socle technique est opérationnel. Aucun module métier du MVP n'a été
-développé à cette étape, conformément au périmètre demandé.
+La Phase 3 a livré le schéma relationnel MySQL, les modèles Eloquent, les
+seeders de référence, les factories et les tests des fondations. Aucun endpoint
+métier, CRUD, dashboard ou écran Flutter métier n'a été développé.
 
 ---
 
@@ -28,21 +29,26 @@ développé à cette étape, conformément au périmètre demandé.
 | Élément | Statut | Détails |
 |---|---|---|
 | Initialisation Laravel | `TESTED` | Laravel 13.44.1, PHP 8.4.0, Composer 2.9.5 |
-| Configuration `.env` / `.env.example` | `TESTED` | MySQL `paroisse360_dev`, locale `fr`, timezone UTC |
-| Connexion MySQL | `TESTED` | `php artisan migrate:fresh` exécuté avec succès sur MySQL 9.1 |
+| Configuration `.env` / `.env.example` | `TESTED` | MySQL `paroisse360_dev`, cache `file`, locale `fr`, timezone UTC |
+| Connexion MySQL | `TESTED` | MySQL 9.1.0, connexion `paroisse360_dev` opérationnelle |
 | Préfixe API `/api/v1` | `TESTED` | Configuré via `apiPrefix` dans `bootstrap/app.php` |
-| Route de santé | `TESTED` | `GET /api/v1/health` → 200, payload conforme |
+| Route de santé | `TESTED` | `GET /api/v1/health` → 200, payload conforme, indépendante de MySQL pour le cache |
+| Cache et rate limiting | `TESTED` | `CACHE_STORE=file` ; 60 requêtes autorisées/min puis `429` |
 | Réponses JSON standardisées | `TESTED` | `App\Support\ApiResponse` |
 | Gestion centralisée des erreurs | `TESTED` | `App\Exceptions\ApiExceptionRenderer` (401/403/404/422/429/5xx) |
 | CORS | `TESTED` | Origine `localhost:3000` autorisée, origine externe refusée |
 | Laravel Sanctum | `TESTED` | v4.5.0, tokens Bearer, `HasApiTokens` sur `User` |
-| Routes protégées (fondations) | `IMPLEMENTED` | Groupe `auth:sanctum` prêt, aucun endpoint métier |
-| Authentification (login/logout/me) | `NOT_STARTED` | Phase 3 |
-| Rôles et permissions Spatie | `NOT_STARTED` | À installer en Phase 2/3 |
-| Migrations métier | `NOT_STARTED` | Phase 2 |
-| Seeders / factories de démonstration | `NOT_STARTED` | Phase 2 |
-| Tests backend | `TESTED` | 8 tests, 16 assertions |
-| Style backend (Pint) | `TESTED` | `vendor\bin\pint --test` |
+| Spatie Laravel Permission | `TESTED` | v8.5.1, modèles, migrations et seeder de rôles/permissions |
+| Migrations métier | `TESTED` | 13 nouvelles migrations, reconstruction et rollback validés sur MySQL |
+| Modèles Eloquent | `TESTED` | 10 nouveaux modèles, `User` complété, relations testées |
+| Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
+| Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
+| Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
+| Tests backend | `TESTED` | 33 tests, 219 assertions, tous réussis |
+| Style backend (Pint) | `TESTED` | `vendor\bin\pint --test` réussi |
+| Authentification (login/logout/me) | `NOT_STARTED` | Phase suivante |
+| Policies / middleware de permissions | `NOT_STARTED` | Tables et rôles prêts, application non développée |
+| CRUD métier | `NOT_STARTED` | Hors périmètre de la Phase 3 |
 
 ### Routes disponibles
 
@@ -52,11 +58,41 @@ GET /api/v1/health   (public, throttle 60/min)
 
 ### Packages backend ajoutés
 
-- `laravel/sanctum` v4.5.0 (via `php artisan install:api`).
+- `laravel/sanctum` v4.5.0.
+- `spatie/laravel-permission` v8.5.1 (Phase 3).
+
+### Tables créées ou complétées en Phase 3
+
+| Table | Rôle |
+|---|---|
+| `users` (complétée) | `username`, `phone`, `is_active`, `last_login_at` ; `email` nullable |
+| `roles`, `permissions`, pivots Spatie | Rôles et permissions |
+| `currencies` | Devises activées |
+| `parish_settings` | Paramètres mono-paroisse |
+| `members` | Registre des fidèles |
+| `member_groups`, `member_group_member` | Groupes et pivot many-to-many |
+| `events` | Événements paroissiaux |
+| `contribution_categories`, `contributions` | Catégories et recettes |
+| `expense_categories`, `expenses` | Catégories et dépenses |
+| `activity_logs` | Traçabilité des actions sensibles |
+
+### Données de référence seedées
+
+| Donnée | Contenu |
+|---|---|
+| Rôles | `admin_paroisse`, `tresorier`, `secretaire`, `responsable_activites` |
+| Permissions | 27 permissions (union `database.md` / contrat API) |
+| Rôles-permissions | 58 associations initiales, matrice à confirmer |
+| Devises | `USD`, `CDF` (proposées, à confirmer) |
+| Catégories contributions | Dîme, offrande ordinaire, offrande spéciale, don, contribution événement, autre |
+| Catégories dépenses | Fonctionnement, eau/électricité, entretien, activités/événements, transport, matériel, autre |
+| Paramètres paroissiaux | Une ligne placeholder, devise par défaut `USD`, timezone non définie |
 
 ---
 
 ## 3. Frontend — Flutter
+
+Aucun fichier frontend n'a été modifié en Phase 3.
 
 | Élément | Statut | Détails |
 |---|---|---|
@@ -76,7 +112,7 @@ GET /api/v1/health   (public, throttle 60/min)
 | Build APK debug | `TESTED` | `build\app\outputs\flutter-apk\app-debug.apk` |
 | Exécution sur appareil/émulateur | `BLOCKED` | Aucun appareil connecté, aucun AVD, `cmdline-tools` manquant |
 | Écrans métier | `NOT_STARTED` | Aucun écran métier développé |
-| Dépendances PDF / partage | `NOT_STARTED` | Reportées à la Phase 9 |
+| Intégration API métier | `NOT_STARTED` | Aucune connexion aux endpoints métier |
 
 ### Dépendances frontend installées
 
@@ -89,22 +125,28 @@ GET /api/v1/health   (public, throttle 60/min)
 - `google_fonts`
 - `fl_chart`
 
-Les packages PDF et partage de fichiers ne sont pas installés : leur utilité et
-leur compatibilité seront validées lors de la Phase 9.
+Les packages PDF et partage de fichiers restent reportés à la phase des rapports.
 
 ---
 
 ## 4. Modules métier
 
-| Module | Backend | Frontend | Intégration | Tests |
-|---|---|---|---|---|
-| Authentification / utilisateurs | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
-| Fidèles | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
-| Événements | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
-| Contributions | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
-| Dépenses | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
-| Dashboard / statistiques | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
-| Rapports financiers PDF | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+Les fondations de données sont prêtes, mais aucun module métier n'est
+fonctionnel de bout en bout.
+
+| Module | Fondations DB | Backend API | Frontend | Intégration | Tests métier |
+|---|---|---|---|---|---|
+| Authentification / utilisateurs | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Fidèles | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Événements | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Contributions | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Dépenses | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Dashboard / statistiques | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Rapports financiers PDF | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+
+`TESTED` sur les fondations DB signifie : migrations, contraintes, relations,
+seeders et factories vérifiés par tests. Cela ne vaut pas validation du module
+métier complet.
 
 ---
 
@@ -112,39 +154,43 @@ leur compatibilité seront validées lors de la Phase 9.
 
 | Commande | Résultat |
 |---|---|
-| `php artisan migrate:fresh --force` | Réussi sur MySQL `paroisse360_dev` |
-| `php artisan test` | 8 tests, 16 assertions, tous réussis |
+| `php artisan migrate --force` (`paroisse360_dev`) | 13 migrations exécutées avec succès |
+| `php artisan migrate:status` | 17 migrations au statut `Ran` |
+| `php artisan db:seed --force` (deux exécutions) | Succès, aucun doublon |
+| Reconstruction + rollback + reconstruction sur base MySQL dédiée | Succès, base de vérification supprimée ensuite |
+| `php artisan test` | 33 tests, 219 assertions, tous réussis |
 | `vendor\bin\pint --test` | Réussi |
-| `GET /api/v1/health` (HTTP réel) | 200, payload conforme |
-| `GET /api/v1/missing` (HTTP réel) | 404, payload d'erreur normalisé |
-| CORS `Origin: http://localhost:3000` | Header `Access-Control-Allow-Origin` présent |
-| CORS `Origin: https://evil.example` | Aucun header CORS |
-| `flutter pub get` | Réussi |
-| `flutter analyze` | Aucun problème |
-| `flutter test` | 5 tests réussis |
-| `flutter build apk --debug` | APK généré (environ 172 Mo) |
-| `powershell -File scripts/check.ps1` | Toutes les vérifications réussies |
+| `GET /api/v1/health` | 200, payload conforme |
+| Rate limiting (`/api/v1/health`) | 60 requêtes autorisées puis `429` ; cache fichier vérifié |
+| `CACHE_STORE` effectif | `file` |
+| Tests de schéma | Tables, colonnes, index uniques et clés étrangères vérifiés |
+| Tests de relations | Relations Eloquent principales et pivot des groupes vérifiés |
+| Tests de seeders | Données attendues et idempotence vérifiées |
+| Tests de factories | Relations, montants et états cohérents vérifiés |
+| Tests financiers | Montants décimaux, unicité des références, devises séparées, annulations exclues, anonymat, protection des devises référencées |
+
+Remarque : PHP affiche toujours un avertissement Xdebug non bloquant lié à un
+chemin `E:/wamp64` inexistant. Les commandes Artisan et PHPUnit se terminent
+correctement.
 
 ---
 
 ## 6. Blocages
 
 1. **Service MySQL Windows** : `wampmysqld64` ne peut pas être démarré sans
-   élévation (`Access is denied`). Pour la vérification, le serveur a été lancé
-   manuellement avec `mysqld.exe` sur le port 3306. Aucun impact sur le code.
+   élévation (`Access is denied`). Le serveur a été lancé manuellement avec
+   `mysqld.exe` sur le port 3306 pour les vérifications. Aucun impact sur le code.
 2. **Exécution Android** : aucun appareil connecté ni émulateur AVD. Les
    `cmdline-tools` Android et l'acceptation des licences sont manquants.
    Le build APK debug réussit néanmoins.
 3. **Xdebug** : le `php.ini` charge un DLL Xdebug vers un chemin `E:/wamp64`
-   inexistant (PHP réel : `C:\wamp64`). Avertissement non bloquant, mais bruyant
-   dans les commandes PHP.
-4. **Spatie Laravel Permission** : non installé à cette étape pour rester dans
-   le périmètre du socle. À intégrer avec les rôles/permissions en Phase 2/3.
-5. **Dépendance MySQL au démarrage** : `CACHE_STORE=database` et le middleware
-   `throttle:60,1` de `/api/v1/health` déclenchent une requête sur la table
-   `cache`. Si MySQL est arrêté, la route renvoie `500`
-   (`SQLSTATE[HY000] [2002] Connection refused`). Démarrer MySQL avant
-   `php artisan serve`, ou basculer `CACHE_STORE=file` (décision à valider).
+   inexistant (PHP réel : `C:\wamp64`). Avertissement non bloquant, mais bruyant.
+4. **Décisions métier ouvertes** : matrice exacte des permissions, groupes de
+   fidèles, format des références et champs définitifs des fidèles restent à
+   valider. Les fondations sont prévues pour être ajustées sans refonte.
+5. **Génération des références** : les colonnes sont uniques, mais la génération
+   atomique de `member_number`, `CON-…` et `EXP-…` sera implémentée avec les
+   services métier des phases suivantes.
 
 ---
 
@@ -156,8 +202,10 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 - Nom officiel de la paroisse et identité visuelle définitive.
 - Mode de connexion : email, nom d'utilisateur ou les deux.
 - Devises réellement activées (USD/CDF proposées).
+- Devise par défaut officielle des paramètres paroissiaux.
 - Fuseau horaire officiel de la paroisse.
-- Champs définitifs du fidèle.
+- Champs définitifs du fidèle, notamment le caractère obligatoire du prénom
+  (le SFD le dit obligatoire, `database.md` le déclare nullable).
 - Groupes/mouvements : retenus ou non, un ou plusieurs par membre.
 - Matrice exacte des permissions par rôle.
 - Formats définitifs des références (`MEM-…`, `CON-…`, `EXP-…`).
@@ -165,22 +213,25 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 - Niveau de détail du rapport PDF.
 - Justificatif de dépense : simple champ ou upload au MVP.
 - URL d'hébergement de l'API de démonstration.
+- Politique de mot de passe des comptes de démonstration.
 
 ---
 
 ## 8. Prochaine étape recommandée
 
-**Phase 2 — Modèle de données et sécurité**, puis **Phase 3 — Authentification** :
+**Phase 4 — Authentification et autorisation** (à ne pas implémenter sans
+instruction) :
 
-1. Installer `spatie/laravel-permission`.
-2. Créer les migrations dans l'ordre documenté (`currencies`,
-   `parish_settings`, `members`, `events`, catégories, `contributions`,
-   `expenses`, `activity_logs`).
-3. Créer les modèles Eloquent, relations, casts et index.
-4. Créer les rôles, permissions, catégories et devises via seeders idempotents.
-5. Créer les factories et données de démonstration.
-6. Implémenter ensuite les endpoints d'authentification (`/auth/login`,
-   `/auth/logout`, `/auth/me`) avec Sanctum et les tests associés.
+1. Implémenter `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et
+   `GET /api/v1/auth/me` avec Sanctum.
+2. Vérifier l'état `is_active` du compte à chaque requête protégée.
+3. Appliquer les permissions serveur via middleware et policies.
+4. Implémenter la gestion des utilisateurs et des rôles prévue par le contrat API.
+5. Ajouter les Form Requests et API Resources correspondants.
+6. Écrire les tests d'authentification, de permissions et de comptes désactivés.
 
-Aucun module métier ne doit être déclaré terminé avant ses tests, son
-intégration réelle et sa validation fonctionnelle.
+Ensuite viendront les modules métier dans l'ordre du plan : fidèles, événements,
+contributions, dépenses, dashboard, rapports PDF, puis intégration Flutter.
+
+Aucun module métier ne doit être déclaré terminé avant ses tests, son intégration
+réelle et sa validation fonctionnelle.
