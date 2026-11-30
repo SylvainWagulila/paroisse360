@@ -241,6 +241,18 @@ Règles :
 
 Le mode de connexion définitif (email ou nom d'utilisateur) reste à confirmer.
 
+Codes de retour :
+
+| Situation | HTTP | Code |
+|---|---|---|
+| Connexion réussie | 200 | - |
+| Identifiants incorrects | 401 | `INVALID_CREDENTIALS` |
+| Compte désactivé | 403 | `ACCOUNT_INACTIVE` |
+| Validation échouée | 422 | `VALIDATION_ERROR` |
+| Trop de tentatives | 429 | `TOO_MANY_REQUESTS` |
+
+Limitation de tentatives : maximum de 5 tentatives de connexion par minute par adresse IP.
+
 ### 4.3 Déconnexion
 
 **POST** `/auth/logout`
@@ -261,6 +273,13 @@ Réponse :
 ```
 
 Le backend doit révoquer le token courant.
+
+Codes de retour :
+
+| Situation | HTTP | Code |
+|---|---|---|
+| Déconnexion réussie | 200 | - |
+| Token manquant ou invalide | 401 | `UNAUTHENTICATED` |
 
 ### 4.4 Utilisateur connecté
 
@@ -288,6 +307,16 @@ Réponse :
   }
 }
 ```
+
+Codes de retour :
+
+| Situation | HTTP | Code |
+|---|---|---|
+| Utilisateur authentifié | 200 | - |
+| Token manquant, invalide ou révoqué | 401 | `UNAUTHENTICATED` |
+| Compte désactivé | 403 | `ACCOUNT_INACTIVE` |
+
+Les rôles et permissions retournés sont ceux effectivement attribués au compte via Spatie Laravel Permission.
 
 ### 4.5 Modification du profil
 

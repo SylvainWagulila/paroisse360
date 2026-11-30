@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 30 novembre 2026
-**Version du suivi :** 1.1
+**Version du suivi :** 1.2
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,17 +10,18 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 3 — Base de données & fondations métier |
+| Phase actuelle | Phase 4 — Authentification et autorisation backend (Phase 4A) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, modules métier `NOT_STARTED` |
 | Frontend Flutter | Socle `TESTED`, modules métier `NOT_STARTED` |
-| Intégration API réelle | `NOT_STARTED` (hors route de santé) |
+| Intégration API réelle | `NOT_STARTED` (hors route de santé et endpoints auth) |
 | Modules métier | `NOT_STARTED` (schéma et modèles préparés) |
 | Livraison Android | APK debug généré, exécution appareil `BLOCKED` |
 
-La Phase 3 a livré le schéma relationnel MySQL, les modèles Eloquent, les
-seeders de référence, les factories et les tests des fondations. Aucun endpoint
-métier, CRUD, dashboard ou écran Flutter métier n'a été développé.
+La Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
+`POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec
+Laravel Sanctum, vérification du compte actif et middleware de permissions. Aucun
+module métier CRUD n'a été développé.
 
 ---
 
@@ -44,16 +45,19 @@ métier, CRUD, dashboard ou écran Flutter métier n'a été développé.
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 33 tests, 219 assertions, tous réussis |
+| Tests backend | `TESTED` | 47 tests, 291 assertions, tous réussis (Phase 3 + Phase 4A) |
 | Style backend (Pint) | `TESTED` | `vendor\bin\pint --test` réussi |
-| Authentification (login/logout/me) | `NOT_STARTED` | Phase suivante |
-| Policies / middleware de permissions | `NOT_STARTED` | Tables et rôles prêts, application non développée |
-| CRUD métier | `NOT_STARTED` | Hors périmètre de la Phase 3 |
+| Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
+| Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
+| CRUD métier | `NOT_STARTED` | Hors périmètre de la Phase 4A |
 
 ### Routes disponibles
 
 ```text
-GET /api/v1/health   (public, throttle 60/min)
+GET  /api/v1/health         (public, throttle 60/min)
+POST /api/v1/auth/login     (public, throttle 5/min) → 200 / 401 / 403 / 422 / 429
+POST /api/v1/auth/logout    (auth:sanctum + compte actif, throttle 60/min) → 200 / 401
+GET  /api/v1/auth/me        (auth:sanctum + compte actif, throttle 60/min) → 200 / 401 / 403
 ```
 
 ### Packages backend ajoutés
@@ -136,7 +140,7 @@ fonctionnel de bout en bout.
 
 | Module | Fondations DB | Backend API | Frontend | Intégration | Tests métier |
 |---|---|---|---|---|---|
-| Authentification / utilisateurs | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Authentification / utilisateurs | `TESTED` | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `TESTED` |
 | Fidèles | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Événements | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Contributions | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
@@ -158,10 +162,15 @@ métier complet.
 | `php artisan migrate:status` | 17 migrations au statut `Ran` |
 | `php artisan db:seed --force` (deux exécutions) | Succès, aucun doublon |
 | Reconstruction + rollback + reconstruction sur base MySQL dédiée | Succès, base de vérification supprimée ensuite |
-| `php artisan test` | 33 tests, 219 assertions, tous réussis |
+| `php artisan test` | 47 tests, 291 assertions, tous réussis |
 | `vendor\bin\pint --test` | Réussi |
 | `GET /api/v1/health` | 200, payload conforme |
 | Rate limiting (`/api/v1/health`) | 60 requêtes autorisées puis `429` ; cache fichier vérifié |
+| Rate limiting login (`/api/v1/auth/login`) | 5 tentatives par minute puis `429` (vérifié par tests) |
+| `GET /api/v1/auth/me` (token valide) | 200, payload utilisateur conforme |
+| `GET /api/v1/auth/me` (token absent/invalide) | 401, code `UNAUTHENTICATED` |
+| Logout token revocation | Token courant révoqué, token secondaire conservé |
+| Tests authentification/auth (Phase 4A) | Login valide/récupération token, identifiants invalides, compte inactif, validation, rate limit, logout/révocation, me, autorisation, compte inactif protégé |
 | `CACHE_STORE` effectif | `file` |
 | Tests de schéma | Tables, colonnes, index uniques et clés étrangères vérifiés |
 | Tests de relations | Relations Eloquent principales et pivot des groupes vérifiés |
@@ -200,7 +209,9 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 être inventées :
 
 - Nom officiel de la paroisse et identité visuelle définitive.
-- Mode de connexion : email, nom d'utilisateur ou les deux.
+- Mode de connexion : email, nom d'utilisateur ou les deux (Phase 4A :
+  login par `email` implémenté selon le contrat API ; validation du mode
+  définitif restante ouverte).
 - Devises réellement activées (USD/CDF proposées).
 - Devise par défaut officielle des paramètres paroissiaux.
 - Fuseau horaire officiel de la paroisse.
@@ -219,18 +230,21 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 4 — Authentification et autorisation** (à ne pas implémenter sans
-instruction) :
+**Phase 4A — Authentification et autorisation backend : TERMINÉE.**
 
-1. Implémenter `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et
-   `GET /api/v1/auth/me` avec Sanctum.
-2. Vérifier l'état `is_active` du compte à chaque requête protégée.
-3. Appliquer les permissions serveur via middleware et policies.
+Les étapes 1 à 3 ci-dessous sont en grande partie réalisées ; les étapes 4 et 5
+concernent la gestion des utilisateurs prévue par le contrat API et sont reportées
+à une phase ultérieure.
+
+1. ~~Implémenter `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec Sanctum.~~ ✅
+2. ~~Vérifier l'état `is_active` du compte à chaque requête protégée.~~ ✅
+3. ~~Appliquer les permissions serveur via middleware et policies.~~ ✅ (middleware de base livré)
 4. Implémenter la gestion des utilisateurs et des rôles prévue par le contrat API.
-5. Ajouter les Form Requests et API Resources correspondants.
-6. Écrire les tests d'authentification, de permissions et de comptes désactivés.
+5. Ajouter les Form Requests et API Resources correspondants. ✅ (login / me)
 
-Ensuite viendront les modules métier dans l'ordre du plan : fidèles, événements,
+6. Écrire les tests d'authentification, de permissions et de comptes désactivés. ✅
+
+Ensuite viendra le module suivant dans l'ordre du plan : fidèles, événements,
 contributions, dépenses, dashboard, rapports PDF, puis intégration Flutter.
 
 Aucun module métier ne doit être déclaré terminé avant ses tests, son intégration
