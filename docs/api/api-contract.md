@@ -383,19 +383,19 @@ L'attribution des rôles doit être validée côté backend. Un utilisateur ne p
 
 ### 5.1 Liste des fidèles
 
-**GET** `/members`
+**GET** `/members` (Permission : `members.view`)
 
 Paramètres disponibles :
 
 | Paramètre | Description |
 |---|---|
-| `search` | Recherche par nom, téléphone ou email |
-| `status` | `active` ou `archived` |
-| `gender` | Filtrer par sexe |
+| `search` | Recherche par numéro de membre, nom, postnom, prénom, téléphone ou email |
+| `status` | `active` (par défaut) ou `archived` |
+| `gender` | Filtrer par sexe (`male` ou `female`) |
 | `group_id` | Filtrer par groupe, si cette relation est retenue |
 | `page` | Numéro de page |
-| `per_page` | Nombre de résultats par page |
-| `sort_by` | Champ de tri autorisé |
+| `per_page` | Nombre de résultats par page (max 100, défaut 15) |
+| `sort_by` | Champ de tri autorisé (`last_name`, `first_name`, `member_number`, `registration_date`, `created_at`) |
 | `sort_order` | `asc` ou `desc` |
 
 Exemple :
@@ -406,7 +406,7 @@ GET /members?search=Jean&status=active&page=1&per_page=15
 
 ### 5.2 Création d'un fidèle
 
-**POST** `/members`
+**POST** `/members` (Permission : `members.create`)
 
 Requête :
 
@@ -418,27 +418,26 @@ Requête :
   "phone": "+243900000000",
   "email": "jean@example.com",
   "gender": "male",
-  "date_of_birth": "2000-05-12",
+  "birth_date": "2000-05-12",
   "address": "Goma",
-  "group_id": null,
   "registration_date": "2026-11-28",
   "notes": "Nouveau membre"
 }
 ```
 
-Les champs optionnels peuvent être omis ou envoyés à `null`.
+Les champs optionnels peuvent être omis ou envoyés à `null`. `last_name` et `first_name` sont obligatoires.
 
-Le backend génère automatiquement l'identifiant métier du fidèle, si un tel identifiant est retenu dans le modèle final.
+Le backend génère automatiquement le numéro de membre (`member_number`, format proposé `MEM-000001`).
 
 ### 5.3 Détails d'un fidèle
 
-**GET** `/members/{id}`
+**GET** `/members/{id}` (Permission : `members.view`)
 
 Retourne les informations détaillées du fidèle.
 
 ### 5.4 Modification d'un fidèle
 
-**PUT** `/members/{id}`
+**PUT** `/members/{id}` (Permission : `members.update`)
 
 Requête :
 
@@ -452,9 +451,11 @@ Requête :
 }
 ```
 
+`member_number`, `status`, `archived_at` et `archived_by` ne sont pas modifiables via cet endpoint.
+
 ### 5.5 Archivage d'un fidèle
 
-**POST** `/members/{id}/archive`
+**POST** `/members/{id}/archive` (Permission : `members.archive`)
 
 Requête :
 
@@ -464,13 +465,13 @@ Requête :
 }
 ```
 
-L'archivage ne supprime pas physiquement le fidèle.
+L'archivage ne supprime pas physiquement le fidèle. Retourne `409 Conflict` si le fidèle est déjà archivé.
 
 ### 5.6 Réactivation d'un fidèle
 
-**POST** `/members/{id}/restore`
+**POST** `/members/{id}/restore` (Permission : `members.restore`)
 
-Permet de réactiver un fidèle précédemment archivé, sous réserve des permissions.
+Permet de réactiver un fidèle précédemment archivé, sous réserve des permissions. Retourne `409 Conflict` si le fidèle n'est pas archivé.
 
 ---
 

@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * Réponses JSON standardisées de l'API Paroisse360.
@@ -30,6 +32,25 @@ final class ApiResponse
         }
 
         return response()->json($payload, $status);
+    }
+
+    public static function paginated(
+        LengthAwarePaginator $paginator,
+        AnonymousResourceCollection $collection,
+        string $message = 'Liste récupérée avec succès.',
+        int $status = 200,
+    ): JsonResponse {
+        return response()->json([
+            'success' => true,
+            'message' => $message,
+            'data' => $collection->resolve(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ],
+        ], $status);
     }
 
     /**

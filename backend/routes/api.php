@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
@@ -27,4 +28,32 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
 
     Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
+
+    Route::get('/members', [MemberController::class, 'index'])
+        ->middleware('permission:members.view')
+        ->name('api.v1.members.index');
+
+    Route::post('/members', [MemberController::class, 'store'])
+        ->middleware('permission:members.create')
+        ->name('api.v1.members.store');
+
+    Route::get('/members/{member}', [MemberController::class, 'show'])
+        ->whereNumber('member')
+        ->middleware('permission:members.view')
+        ->name('api.v1.members.show');
+
+    Route::put('/members/{member}', [MemberController::class, 'update'])
+        ->whereNumber('member')
+        ->middleware('permission:members.update')
+        ->name('api.v1.members.update');
+
+    Route::post('/members/{member}/archive', [MemberController::class, 'archive'])
+        ->whereNumber('member')
+        ->middleware('permission:members.archive')
+        ->name('api.v1.members.archive');
+
+    Route::post('/members/{member}/restore', [MemberController::class, 'restore'])
+        ->whereNumber('member')
+        ->middleware('permission:members.restore')
+        ->name('api.v1.members.restore');
 });

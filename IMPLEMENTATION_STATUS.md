@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 30 novembre 2026
-**Version du suivi :** 1.3
+**Version du suivi :** 1.4
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 4B — Connexion Flutter au backend Laravel authentifié |
+| Phase actuelle | Phase 5A — API Backend de gestion des membres (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, autres modules métier `NOT_STARTED` |
 | Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A sur API réelle, Phase 4B frontend connecté sur émulateur) |
-| Modules métier | `NOT_STARTED` (schéma et modèles préparés) |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A validée par tests API Laravel) |
+| Modules métier | Fidèles backend `TESTED` ; autres modules `NOT_STARTED` (schéma et modèles préparés) |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -52,19 +52,26 @@ provisoire et écran de vérification de session. Validé sur émulateur Android
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 47 tests, 291 assertions, tous réussis (Phase 3 + Phase 4A) |
-| Style backend (Pint) | `TESTED` | `vendor\bin\pint --test` réussi |
+| Tests backend | `TESTED` | 67 tests, 418 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A) |
+| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi |
 | Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
 | Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
-| CRUD métier | `NOT_STARTED` | Hors périmètre de la Phase 4A |
+| Module Fidèles (`/api/v1/members`) | `TESTED` | Phase 5A — Liste paginée, recherche, filtres, CRUD, archivage, restauration, journalisation |
+| Autres CRUD métier | `NOT_STARTED` | Hors périmètre de la Phase 5A |
 
 ### Routes disponibles
 
 ```text
-GET  /api/v1/health         (public, throttle 60/min)
-POST /api/v1/auth/login     (public, throttle 5/min) → 200 / 401 / 403 / 422 / 429
-POST /api/v1/auth/logout    (auth:sanctum + compte actif, throttle 60/min) → 200 / 401
-GET  /api/v1/auth/me        (auth:sanctum + compte actif, throttle 60/min) → 200 / 401 / 403
+GET  /api/v1/health                  (public, throttle 60/min)
+POST /api/v1/auth/login              (public, throttle 5/min) → 200 / 401 / 403 / 422 / 429
+POST /api/v1/auth/logout             (auth:sanctum + compte actif, throttle 60/min) → 200 / 401
+GET  /api/v1/auth/me                 (auth:sanctum + compte actif, throttle 60/min) → 200 / 401 / 403
+GET  /api/v1/members                 (auth:sanctum + actif + members.view) → 200 / 401 / 403 / 422
+POST /api/v1/members                 (auth:sanctum + actif + members.create) → 201 / 401 / 403 / 422
+GET  /api/v1/members/{member}        (auth:sanctum + actif + members.view) → 200 / 401 / 403 / 404
+PUT  /api/v1/members/{member}        (auth:sanctum + actif + members.update) → 200 / 401 / 403 / 404 / 422
+POST /api/v1/members/{member}/archive (auth:sanctum + actif + members.archive) → 200 / 401 / 403 / 404 / 409 / 422
+POST /api/v1/members/{member}/restore (auth:sanctum + actif + members.restore) → 200 / 401 / 403 / 404 / 409
 ```
 
 ### Packages backend ajoutés
@@ -153,7 +160,7 @@ fonctionnel de bout en bout.
 | Module | Fondations DB | Backend API | Frontend | Intégration | Tests métier |
 |---|---|---|---|---|---|
 | Authentification / utilisateurs | `TESTED` | `TESTED` | `TESTED` (Phase 4B) | `TESTED` (Phase 4A/4B) | `TESTED` |
-| Fidèles | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Fidèles | `TESTED` | `TESTED` (Phase 5A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (20 tests API) |
 | Événements | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Contributions | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Dépenses | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
@@ -174,8 +181,8 @@ métier complet.
 | `php artisan migrate:status` | 17 migrations au statut `Ran` |
 | `php artisan db:seed --force` (deux exécutions) | Succès, aucun doublon |
 | Reconstruction + rollback + reconstruction sur base MySQL dédiée | Succès, base de vérification supprimée ensuite |
-| `php artisan test` | 47 tests, 291 assertions, tous réussis |
-| `vendor\bin\pint --test` | Réussi |
+| `php artisan test` | 67 tests, 418 assertions, tous réussis (dont 20 tests `MemberTest`) |
+| `php vendor/bin/pint --test` | Réussi |
 | `GET /api/v1/health` | 200, payload conforme |
 | Rate limiting (`/api/v1/health`) | 60 requêtes autorisées puis `429` ; cache fichier vérifié |
 | Rate limiting login (`/api/v1/auth/login`) | 5 tentatives par minute puis `429` (vérifié par tests) |
@@ -245,24 +252,6 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 4B — Connexion frontend Flutter au backend authentifié : TERMINÉE.**
+**Phase 5A — API Backend de gestion des membres : TERMINÉE (`TESTED`).**
 
-Le frontend Flutter est désormais connecté au cycle complet d'authentification
-réel du backend Laravel. L'état final de la phase est `TESTED` (implémentation,
-tests unitaires, build et validation sur émulateur avec API réelle).
-
-1. ~~Connecter le frontend Flutter aux endpoints auth réels (`login`, `me`,
-   `logout`).~~ ✅
-2. ~~Implémenter le stockage sécurisé du token, le bootstrap et l'expulsion des
-   routes protégées.~~ ✅
-3. ~~Implémenter le splash animé de marque, la transition vers login et le
-   dashboard provisoire.~~ ✅
-4. ~~Valider le flux complet sur émulateur Android (`SM S9210`) avec le backend
-   Laravel local.~~ ✅ (login, restauration de session, dashboard, logout)
-
-Ensuite viendra le module suivant dans l'ordre du plan : fidèles, événements,
-contributions, dépenses, dashboard, rapports PDF, puis intégration Flutter
-complète.
-
-Aucun module métier ne doit être déclaré terminé avant ses tests, son intégration
-réelle et sa validation fonctionnelle.
+Prochaine étape : **Phase 5B — Module Flutter de gestion des fidèles**, connecté aux endpoints `/api/v1/members` (liste paginée, recherche, filtres, fiche détaillée, création, modification, archivage et restauration selon permissions).
