@@ -128,6 +128,26 @@ Vérification globale (backend + frontend) :
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1
 ```
 
+## Phase 4B — Authentification Flutter connectée au backend
+
+Le frontend Flutter (`frontend/`) est connecté au backend Laravel authentifié
+Phase 4A via les endpoints réels :
+
+- `POST /api/v1/auth/login`
+- `GET /api/v1/auth/me`
+- `POST /api/v1/auth/logout`
+
+Le token Bearer est stocké dans `flutter_secure_storage`, la navigation est
+protégée par GoRouter (splash → vérification → login ou dashboard), le 401 global
+invalide la session locale et redirige vers le login. Le splash animé de marque et
+la transition vers login sont intégrés.
+
+Vérifications : `flutter analyze`, `flutter test`, `flutter build apk --debug`,
+puis validation sur émulateur Android avec backend Laravel local
+(`flutter.check@paroisse360.test`).
+
+Voir [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) pour le suivi détaillé.
+
 ## Configuration et secrets
 
 - `backend/.env` et `frontend/.env` sont ignorés par Git.

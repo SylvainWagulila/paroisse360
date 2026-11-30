@@ -32,8 +32,13 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+  # Dépendance transitive de flutter_secure_storage rendue explicite pour
+  # les tests du stockage sécurisé (plateforme en mémoire).
+  flutter_secure_storage_platform_interface: ^2.1.1
+
 flutter:
   uses-material-design: true
 
   assets:
     - .env
+    - assets/branding/

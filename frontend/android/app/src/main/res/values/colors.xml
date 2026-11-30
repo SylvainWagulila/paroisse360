@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond officiel Paroisse360 (docs/design/design_system.md). -->
+    <color name="paroisse_background">#122D40</color>
+</resources>

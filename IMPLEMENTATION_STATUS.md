@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 30 novembre 2026
-**Version du suivi :** 1.2
+**Version du suivi :** 1.3
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,18 +10,25 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 4 — Authentification et autorisation backend (Phase 4A) |
+| Phase actuelle | Phase 4B — Connexion Flutter au backend Laravel authentifié |
 | État global du MVP | `IN_PROGRESS` |
 | Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, modules métier `NOT_STARTED` |
-| Intégration API réelle | `NOT_STARTED` (hors route de santé et endpoints auth) |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, modules métier `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A sur API réelle, Phase 4B frontend connecté sur émulateur) |
 | Modules métier | `NOT_STARTED` (schéma et modèles préparés) |
-| Livraison Android | APK debug généré, exécution appareil `BLOCKED` |
+| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` |
 
-La Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
+Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
 `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec
 Laravel Sanctum, vérification du compte actif et middleware de permissions. Aucun
 module métier CRUD n'a été développé.
+
+Phase 4B a connecté le frontend Flutter (`feature/project-foundation`) au backend
+Laravel authentifié via les flux réels :
+`POST /auth/login`, `GET /auth/me` et `POST /auth/logout`, avec token stocké dans
+`flutter_secure_storage`, redirection auth, splash animé de marque, dashboard
+provisoire et écran de vérification de session. Validé sur émulateur Android
+(`SM S9210`, Android 9 API 28) avec le backend Laravel local.
 
 ---
 
@@ -104,17 +111,22 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 | Dépendances | `TESTED` | `flutter pub get` réussi |
 | Architecture feature-first | `IMPLEMENTED` | `app/`, `core/`, `shared/` ; modules dans `features/` à venir |
 | Design System (thème) | `TESTED` | Couleurs, typographie Plus Jakarta Sans, espacements, rayons, thème Material 3 |
-| Navigation GoRouter | `IMPLEMENTED` | Route initiale `/` ; guards auth à venir |
+| Navigation GoRouter | `IMPLEMENTED` | Route initiale `/splash` ; garde auth implémentée (`auth_redirect.dart`) |
+| Splash animé de marque | `IMPLEMENTED` | `ParoisseSplashScreen`, `SplashPage`, provider `splashCompletedProvider` |
+| Écran de vérification de session | `IMPLEMENTED` | `SessionCheckPage`, bootstrap `/auth/me`, retry, logout |
+| Écran de connexion | `IMPLEMENTED` | `LoginPage`, validation, gestion erreurs, appel controller |
+| Dashboard provisoire | `IMPLEMENTED` | Profil, rôles, permissions, statut compte, logout |
+| Interceptor 401 global | `IMPLEMENTED` | `UnauthorizedInterceptor` + `SessionExpiryNotifier` + purge session |
 | Configuration Dio | `IMPLEMENTED` | Base URL, timeouts, headers JSON, intercepteur Bearer, logs sûrs |
 | Gestion centralisée des erreurs réseau | `TESTED` | `ApiException` + tests 401/422/réseau |
 | Riverpod | `IMPLEMENTED` | `ProviderScope`, providers stockage token et Dio |
-| Stockage sécurisé du token | `IMPLEMENTED` | `flutter_secure_storage` ; pas encore utilisé par un login |
+| Stockage sécurisé du token | `IMPLEMENTED` | `flutter_secure_storage` v11, `TokenStorage` + `hasToken`, jamais de mot de passe stocké |
 | Configuration d'environnement | `IMPLEMENTED` | `flutter_dotenv`, `.env.example`, fallback Android Emulator |
-| Page d'entrée technique | `TESTED` | `FoundationPage`, test widget |
+| Page d'entrée technique | `NOT_STARTED` | Remplacée par le splash auth (Phase 4B) |
 | `flutter analyze` | `TESTED` | Aucun problème |
-| Tests Flutter | `TESTED` | 5 tests réussis |
+| Tests Flutter | `TESTED` | 68 tests, 100 % réussis (Phase 3 + Phase 4B) |
 | Build APK debug | `TESTED` | `build\app\outputs\flutter-apk\app-debug.apk` |
-| Exécution sur appareil/émulateur | `BLOCKED` | Aucun appareil connecté, aucun AVD, `cmdline-tools` manquant |
+| Exécution sur émulateur | `TESTED` | Émulateur `SM S9210` (Android 9 API 28) ; login, restauration et dashboard validés |
 | Écrans métier | `NOT_STARTED` | Aucun écran métier développé |
 | Intégration API métier | `NOT_STARTED` | Aucune connexion aux endpoints métier |
 
@@ -140,7 +152,7 @@ fonctionnel de bout en bout.
 
 | Module | Fondations DB | Backend API | Frontend | Intégration | Tests métier |
 |---|---|---|---|---|---|
-| Authentification / utilisateurs | `TESTED` | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `TESTED` |
+| Authentification / utilisateurs | `TESTED` | `TESTED` | `TESTED` (Phase 4B) | `TESTED` (Phase 4A/4B) | `TESTED` |
 | Fidèles | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Événements | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Contributions | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
@@ -171,6 +183,11 @@ métier complet.
 | `GET /api/v1/auth/me` (token absent/invalide) | 401, code `UNAUTHENTICATED` |
 | Logout token revocation | Token courant révoqué, token secondaire conservé |
 | Tests authentification/auth (Phase 4A) | Login valide/récupération token, identifiants invalides, compte inactif, validation, rate limit, logout/révocation, me, autorisation, compte inactif protégé |
+| Phase 4B — Frontend Flutter auth | `TESTED` | Token sécurisé, bootstrap `/auth/me`, splash de marque, login, session-check, dashboard, 401 global, logout ; 68 tests Flutter réussis |
+| `flutter analyze` (frontend) | `TESTED` | Aucun problème |
+| `flutter test` (frontend) | `TESTED` | 68 tests, 100 % réussis |
+| Build APK debug (frontend) | `TESTED` | `build\app\outputs\flutter-apk\app-debug.apk` |
+| Validation émulateur Android (login / restauration session / logout) | `TESTED` | Backend Laravel local, émulateur `SM S9210` |
 | `CACHE_STORE` effectif | `file` |
 | Tests de schéma | Tables, colonnes, index uniques et clés étrangères vérifiés |
 | Tests de relations | Relations Eloquent principales et pivot des groupes vérifiés |
@@ -189,9 +206,7 @@ correctement.
 1. **Service MySQL Windows** : `wampmysqld64` ne peut pas être démarré sans
    élévation (`Access is denied`). Le serveur a été lancé manuellement avec
    `mysqld.exe` sur le port 3306 pour les vérifications. Aucun impact sur le code.
-2. **Exécution Android** : aucun appareil connecté ni émulateur AVD. Les
-   `cmdline-tools` Android et l'acceptation des licences sont manquants.
-   Le build APK debug réussit néanmoins.
+2. **Execution Android (resolu)** : un emulateur etait disponible.
 3. **Xdebug** : le `php.ini` charge un DLL Xdebug vers un chemin `E:/wamp64`
    inexistant (PHP réel : `C:\wamp64`). Avertissement non bloquant, mais bruyant.
 4. **Décisions métier ouvertes** : matrice exacte des permissions, groupes de
@@ -230,22 +245,24 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 4A — Authentification et autorisation backend : TERMINÉE.**
+**Phase 4B — Connexion frontend Flutter au backend authentifié : TERMINÉE.**
 
-Les étapes 1 à 3 ci-dessous sont en grande partie réalisées ; les étapes 4 et 5
-concernent la gestion des utilisateurs prévue par le contrat API et sont reportées
-à une phase ultérieure.
+Le frontend Flutter est désormais connecté au cycle complet d'authentification
+réel du backend Laravel. L'état final de la phase est `TESTED` (implémentation,
+tests unitaires, build et validation sur émulateur avec API réelle).
 
-1. ~~Implémenter `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec Sanctum.~~ ✅
-2. ~~Vérifier l'état `is_active` du compte à chaque requête protégée.~~ ✅
-3. ~~Appliquer les permissions serveur via middleware et policies.~~ ✅ (middleware de base livré)
-4. Implémenter la gestion des utilisateurs et des rôles prévue par le contrat API.
-5. Ajouter les Form Requests et API Resources correspondants. ✅ (login / me)
-
-6. Écrire les tests d'authentification, de permissions et de comptes désactivés. ✅
+1. ~~Connecter le frontend Flutter aux endpoints auth réels (`login`, `me`,
+   `logout`).~~ ✅
+2. ~~Implémenter le stockage sécurisé du token, le bootstrap et l'expulsion des
+   routes protégées.~~ ✅
+3. ~~Implémenter le splash animé de marque, la transition vers login et le
+   dashboard provisoire.~~ ✅
+4. ~~Valider le flux complet sur émulateur Android (`SM S9210`) avec le backend
+   Laravel local.~~ ✅ (login, restauration de session, dashboard, logout)
 
 Ensuite viendra le module suivant dans l'ordre du plan : fidèles, événements,
-contributions, dépenses, dashboard, rapports PDF, puis intégration Flutter.
+contributions, dépenses, dashboard, rapports PDF, puis intégration Flutter
+complète.
 
 Aucun module métier ne doit être déclaré terminé avant ses tests, son intégration
 réelle et sa validation fonctionnelle.

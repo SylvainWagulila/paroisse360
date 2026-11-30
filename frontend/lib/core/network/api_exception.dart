@@ -26,7 +26,21 @@ class ApiException implements Exception {
 
   bool get isValidationError => statusCode == 422;
 
+  bool get isRateLimited => statusCode == 429;
+
   bool get isServerError => statusCode != null && statusCode! >= 500;
+
+  bool get isNetworkError =>
+      code == 'NETWORK_ERROR' ||
+      code == 'TIMEOUT' ||
+      code == 'BAD_CERTIFICATE' ||
+      code == 'REQUEST_CANCELLED';
+
+  bool get isInvalidCredentials =>
+      statusCode == 401 && code == 'INVALID_CREDENTIALS';
+
+  bool get isAccountInactive =>
+      statusCode == 403 && code == 'ACCOUNT_INACTIVE';
 
   factory ApiException.fromDioException(DioException exception) {
     switch (exception.type) {

@@ -5,10 +5,14 @@ import '../config/app_config.dart';
 import '../storage/token_storage.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/safe_log_interceptor.dart';
+import 'interceptors/unauthorized_interceptor.dart';
 
 /// Fabrique le client HTTP unique de l'application.
 abstract final class DioClient {
-  static Dio create({required TokenStorage tokenStorage}) {
+  static Dio create({
+    required TokenStorage tokenStorage,
+    void Function()? onUnauthorized,
+  }) {
     final dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.apiBaseUrl,
@@ -24,6 +28,12 @@ abstract final class DioClient {
     );
 
     dio.interceptors.add(AuthInterceptor(tokenStorage));
+
+    if (onUnauthorized != null) {
+      dio.interceptors.add(
+        UnauthorizedInterceptor(onUnauthorized: onUnauthorized),
+      );
+    }
 
     if (kDebugMode) {
       dio.interceptors.add(SafeLogInterceptor());
