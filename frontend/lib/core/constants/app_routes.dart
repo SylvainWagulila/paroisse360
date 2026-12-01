@@ -20,4 +20,11 @@ abstract final class AppRoutes {
 
   static String eventDetail(int id) => '/events/$id';
   static String eventEdit(int id) => '/events/$id/edit';
+
+  // Module Contributions
+  static const String contributions = '/contributions';
+  static const String contributionCreate = '/contributions/create';
+
+  static String contributionDetail(int id) => '/contributions/$id';
+  static String contributionEdit(int id) => '/contributions/$id/edit';
 }

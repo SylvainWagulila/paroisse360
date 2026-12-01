@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 1 décembre 2026
-**Version du suivi :** 1.7
+**Version du suivi :** 1.8
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,13 +10,13 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 7A — Backend Laravel de gestion des contributions (`TESTED`) |
+| Phase actuelle | Phase 7B — Frontend Flutter de gestion des contributions (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
 | Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED`, autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A tests API Laravel ; Phase 5B câblée sur `/api/v1/members`, validation bout en bout émulateur à exécuter) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` (tests unitaires/widgets) ; Événements backend `TESTED`, Événements frontend `NOT_STARTED` ; Contributions backend `TESTED`, Contributions frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
-| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; non relancé après Phase 5B |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED`, module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, autres modules métier `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A tests API Laravel ; Phase 5B/6B/7B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Contributions) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; autres modules `NOT_STARTED` |
+| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 7B vérifié |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
 `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec
@@ -181,7 +181,7 @@ fonctionnel de bout en bout.
 | Authentification / utilisateurs | `TESTED` | `TESTED` | `TESTED` (Phase 4B) | `TESTED` (Phase 4A/4B) | `TESTED` |
 | Fidèles | `TESTED` | `TESTED` (Phase 5A) | `TESTED` (Phase 5B) | `IMPLEMENTED` (câblage API réel, test émulateur à faire) | `TESTED` (20 tests API + tests unitaires/widgets Flutter) |
 | Événements | `TESTED` | `TESTED` (Phase 6A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (14 tests API `EventTest`) |
-| Contributions | `TESTED` | `TESTED` (Phase 7A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (18 tests API `ContributionTest`) |
+| Contributions | `TESTED` | `TESTED` (Phase 7A) | `TESTED` (Phase 7B) | `IMPLEMENTED` (câblage `/api/v1/contributions`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 24 tests unitaires/widgets Flutter) |
 | Dépenses | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Dashboard / statistiques | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Rapports financiers PDF | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
@@ -212,8 +212,9 @@ métier complet.
 | Logout token revocation | Token courant révoqué, token secondaire conservé |
 | Tests authentification/auth (Phase 4A) | Login valide/récupération token, identifiants invalides, compte inactif, validation, rate limit, logout/révocation, me, autorisation, compte inactif protégé |
 | Phase 4B — Frontend Flutter auth | `TESTED` | Token sécurisé, bootstrap `/auth/me`, splash de marque, login, session-check, dashboard, 401 global, logout ; 68 tests Flutter réussis |
-| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 5B) |
-| `flutter test --no-pub` (frontend) | `TESTED` | 120 tests, 100 % réussis (Phase 3 + Phase 4B + Phase 5B) |
+| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 7B) |
+| `flutter test --no-pub test/features/contributions` | `TESTED` | 24 tests, 100 % réussis (Phase 7B : modèles, formatage financier, repository, providers, UI, Success Screen) |
+| `flutter test --no-pub` (frontend complet) | `IN_PROGRESS` | 167 tests réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 7B) |
 | Build APK debug (frontend) | `TESTED` | `build\app\outputs\flutter-apk\app-debug.apk` |
 | Validation émulateur Android (login / restauration session / logout) | `TESTED` | Backend Laravel local, émulateur `SM S9210` |
 | `CACHE_STORE` effectif | `file` |
@@ -273,9 +274,16 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 7A — Backend Laravel de gestion des contributions : IMPLÉMENTÉE ET TESTÉE (`TESTED`, 99 tests backend réussis dont 18 tests `ContributionTest`, Pint conforme sur tous les fichiers Phase 7A).**
+**Phase 7B — Frontend Flutter de gestion des contributions : IMPLÉMENTÉE ET TESTÉE (`TESTED`, `flutter analyze --no-pub` sans erreur, 24 tests Contributions réussis).**
 
-Vérification complémentaire recommandée : valider également les parcours Phase 5B (Membres) et préparer la **Phase 7B — Frontend Flutter de gestion des contributions** après revue et validation explicite de la Phase 7A.
+Vérifications manuelles recommandées avant de passer à la Phase 8 :
+- Tester les parcours Phase 7B sur émulateur Android (`emulator-5554` / LDPlayer) connecté au backend Laravel local (liste, filtres, pagination, création, sélection fidèle/événement, modification, annulation motivée, `ParoisseSuccessScreen`).
+- Corriger lors d'une passe dédiée les 5 tests préexistants en échec dans `test/features/events/`.
+
+Notes Phase 7B :
+- Le backend n'exposant pas encore `GET /api/v1/contribution-categories` ni `GET /api/v1/currencies`, le frontend utilise les valeurs seedées officielles (`ContributionCategory.seededDefaults` IDs 1..6, `ContributionCurrency.seededDefaults` `USD`/`CDF`) tout en préservant toute catégorie/devise retournée par l'API.
+- Les montants sont conservés et validés sous forme de chaînes décimales exactes (`ContributionAmountFormatter`), sans calcul flottant ni mélange de devises.
+- `ParoisseSuccessScreen` (`AppRoutes.success`) est réutilisé sans duplication pour la création, la modification et l'annulation.
 
 Limitation connue Phase 5B : le backend supporte un filtre `group_id`, non exposé dans le panneau de filtres mobile car aucun endpoint de liste des groupes n'est encore disponible dans l'API.
 

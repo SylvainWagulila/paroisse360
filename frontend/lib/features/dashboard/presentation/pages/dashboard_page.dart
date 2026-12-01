@@ -169,6 +169,18 @@ class DashboardPage extends ConsumerWidget {
                                 'Planifier et suivre les activités paroissiales',
                             onTap: () => context.go(AppRoutes.events),
                           ),
+                        if ((user.hasPermission('members.view') ||
+                                user.hasPermission('events.view')) &&
+                            user.hasPermission('contributions.view'))
+                          const SizedBox(height: AppDimensions.spaceMD),
+                        if (user.hasPermission('contributions.view'))
+                          _ModuleAccessCard(
+                            icon: Icons.volunteer_activism_outlined,
+                            title: 'Contributions',
+                            subtitle:
+                                'Enregistrer et suivre les dîmes, offrandes et dons',
+                            onTap: () => context.go(AppRoutes.contributions),
+                          ),
                         const SizedBox(height: AppDimensions.space2XL),
                         _LogoutButton(
                           isLoading: authState.isLoggingOut,

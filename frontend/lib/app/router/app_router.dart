@@ -7,6 +7,9 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/session_check_page.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/state/auth_state.dart';
+import '../../features/contributions/presentation/pages/contribution_detail_page.dart';
+import '../../features/contributions/presentation/pages/contribution_form_pages.dart';
+import '../../features/contributions/presentation/pages/contribution_list_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/events/presentation/pages/event_detail_page.dart';
 import '../../features/events/presentation/pages/event_form_pages.dart';
@@ -185,6 +188,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             return _fadePage(state, const _NotFoundPage());
           }
           return _fadePage(state, EventEditPage(eventId: id));
+        },
+      ),
+      // ── Module Contributions ──────────────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.contributions,
+        name: 'contributions',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const ContributionListPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.contributionCreate,
+        name: 'contributionCreate',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const ContributionCreatePage()),
+      ),
+      GoRoute(
+        path: '/contributions/:id',
+        name: 'contributionDetail',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, ContributionDetailPage(contributionId: id));
+        },
+      ),
+      GoRoute(
+        path: '/contributions/:id/edit',
+        name: 'contributionEdit',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, ContributionEditPage(contributionId: id));
         },
       ),
     ],

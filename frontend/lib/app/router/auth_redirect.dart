@@ -16,11 +16,12 @@ import '../../features/auth/presentation/state/auth_state.dart';
 ///    affiché.
 ///
 /// Routes publiques : splash, login.
-/// Routes protégées : dashboard, /members, /events et /success.
+/// Routes protégées : dashboard, /members, /events, /contributions et /success.
 bool _isProtectedRoute(String location) {
   return location.startsWith(AppRoutes.dashboard) ||
       location.startsWith(AppRoutes.members) ||
       location.startsWith(AppRoutes.events) ||
+      location.startsWith(AppRoutes.contributions) ||
       location == AppRoutes.success;
 }
 
