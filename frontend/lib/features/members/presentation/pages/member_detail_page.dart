@@ -6,6 +6,7 @@ import '../../../../core/constants/app_routes.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
+import '../../../../shared/widgets/paroisse_success_screen.dart';
 import '../../../auth/data/models/auth_user.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/models/member_model.dart';
@@ -343,8 +344,37 @@ class MemberDetailPage extends ConsumerWidget {
       ref.read(memberDetailProvider(id).notifier).update(updated);
       ref.read(memberListProvider.notifier).replaceMember(updated);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Fidèle archivé avec succès.')),
+        context.go(
+          AppRoutes.success,
+          extra: ParoisseSuccessArgs(
+            title: 'Fidèle archivé',
+            message:
+                '${updated.fullName} (${updated.memberNumber}) a été archivé. Son historique est conservé.',
+            icon: Icons.archive_outlined,
+            accentColor: AppColors.warningOnDark,
+            details: [
+              ParoisseSuccessDetail(
+                label: 'N° membre',
+                value: updated.memberNumber,
+              ),
+              ParoisseSuccessDetail(
+                label: 'Nom complet',
+                value: updated.fullName,
+              ),
+              const ParoisseSuccessDetail(label: 'Statut', value: 'Archivé'),
+              if (result.reason != null && result.reason!.trim().isNotEmpty)
+                ParoisseSuccessDetail(
+                  label: 'Motif',
+                  value: result.reason!.trim(),
+                ),
+            ],
+            primaryActionLabel: 'Voir la fiche',
+            primaryActionIcon: Icons.visibility_outlined,
+            onPrimaryAction: (ctx) => ctx.go(AppRoutes.memberDetail(id)),
+            secondaryActionLabel: 'Retour aux fidèles',
+            secondaryActionIcon: Icons.people_alt_outlined,
+            onSecondaryAction: (ctx) => ctx.go(AppRoutes.members),
+          ),
         );
       }
     } else {
@@ -408,8 +438,31 @@ class MemberDetailPage extends ConsumerWidget {
       ref.read(memberDetailProvider(id).notifier).update(updated);
       ref.read(memberListProvider.notifier).replaceMember(updated);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Fidèle restauré avec succès.')),
+        context.go(
+          AppRoutes.success,
+          extra: ParoisseSuccessArgs(
+            title: 'Fidèle restauré',
+            message:
+                '${updated.fullName} (${updated.memberNumber}) est de nouveau actif.',
+            icon: Icons.unarchive_outlined,
+            details: [
+              ParoisseSuccessDetail(
+                label: 'N° membre',
+                value: updated.memberNumber,
+              ),
+              ParoisseSuccessDetail(
+                label: 'Nom complet',
+                value: updated.fullName,
+              ),
+              const ParoisseSuccessDetail(label: 'Statut', value: 'Actif'),
+            ],
+            primaryActionLabel: 'Voir la fiche',
+            primaryActionIcon: Icons.visibility_outlined,
+            onPrimaryAction: (ctx) => ctx.go(AppRoutes.memberDetail(id)),
+            secondaryActionLabel: 'Retour aux fidèles',
+            secondaryActionIcon: Icons.people_alt_outlined,
+            onSecondaryAction: (ctx) => ctx.go(AppRoutes.members),
+          ),
         );
       }
     } else {

@@ -151,7 +151,13 @@ class _ExpenseListPageState extends ConsumerState<ExpenseListPage> {
                 child: Row(
                   children: [
                     IconButton(
-                      onPressed: () => context.go(AppRoutes.dashboard),
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(AppRoutes.finances);
+                        }
+                      },
                       style: IconButton.styleFrom(
                         backgroundColor: AppColors.surfaceGlass,
                         side: const BorderSide(color: AppColors.borderGlass),

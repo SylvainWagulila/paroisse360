@@ -118,6 +118,15 @@ void main() {
         ),
         isNull,
       );
+      // Sur /finances, ne pas rediriger.
+      expect(
+        resolveAuthRedirect(
+          location: AppRoutes.finances,
+          auth: auth,
+          splashCompleted: true,
+        ),
+        isNull,
+      );
     });
 
     test('redirige un utilisateur non connecté vers la connexion', () {

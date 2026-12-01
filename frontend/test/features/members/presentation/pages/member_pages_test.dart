@@ -14,6 +14,7 @@ import 'package:paroisse360/features/members/presentation/pages/member_detail_pa
 import 'package:paroisse360/features/members/presentation/pages/member_form_pages.dart';
 import 'package:paroisse360/features/members/presentation/pages/member_list_page.dart';
 import 'package:paroisse360/features/members/presentation/providers/member_providers.dart';
+import 'package:paroisse360/shared/widgets/paroisse_success_screen.dart';
 
 import '../../../../helpers/auth_test_doubles.dart';
 
@@ -178,6 +179,28 @@ Future<ProviderContainer> _pumpWithRouter(
         builder: (context, state) => MemberEditPage(
           memberId: int.parse(state.pathParameters['id']!),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.success,
+        builder: (context, state) {
+          final args = state.extra! as ParoisseSuccessArgs;
+          return ParoisseSuccessScreen(
+            title: args.title,
+            message: args.message,
+            icon: args.icon,
+            accentColor: args.accentColor,
+            animate: false,
+            details: args.details,
+            primaryActionLabel: args.primaryActionLabel,
+            primaryActionIcon: args.primaryActionIcon,
+            onPrimaryAction: () => args.onPrimaryAction(context),
+            secondaryActionLabel: args.secondaryActionLabel,
+            secondaryActionIcon: args.secondaryActionIcon,
+            onSecondaryAction: args.onSecondaryAction != null
+                ? () => args.onSecondaryAction!(context)
+                : null,
+          );
+        },
       ),
     ],
   );
@@ -350,6 +373,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(capturedReason, 'Mutation');
+      expect(find.byType(ParoisseSuccessScreen), findsOneWidget);
+      expect(find.text('Fidèle archivé'), findsOneWidget);
+
+      await tester.tap(find.text('Voir la fiche'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Archivé'), findsOneWidget);
       expect(find.text('Restaurer ce fidèle'), findsOneWidget);
     });
@@ -382,6 +411,12 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Restaurer'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ParoisseSuccessScreen), findsOneWidget);
+      expect(find.text('Fidèle restauré'), findsOneWidget);
+
+      await tester.tap(find.text('Voir la fiche'));
       await tester.pumpAndSettle();
 
       expect(find.text('Actif'), findsOneWidget);
@@ -510,6 +545,12 @@ void main() {
 
       expect(sentPayload?['first_name'], 'Paul');
       expect(sentPayload?.containsKey('member_number'), isFalse);
+      expect(find.byType(ParoisseSuccessScreen), findsOneWidget);
+      expect(find.text('Fidèle mis à jour avec succès !'), findsOneWidget);
+
+      await tester.tap(find.text('Voir la fiche'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Fiche fidèle'), findsOneWidget);
     });
   });

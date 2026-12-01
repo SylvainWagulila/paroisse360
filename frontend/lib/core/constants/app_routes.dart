@@ -5,6 +5,7 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String sessionCheck = '/session-check';
   static const String dashboard = '/dashboard';
+  static const String finances = '/finances';
   static const String success = '/success';
 
   // Module Membres

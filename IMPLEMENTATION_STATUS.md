@@ -10,10 +10,10 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 8B — Frontend Flutter de gestion des dépenses (`TESTED`) |
+| Phase actuelle | Phase 9A — Navigation globale Flutter (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
 | Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED`, module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, autres modules métier `NOT_STARTED` |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, autres modules métier `NOT_STARTED` |
 | Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A tests API Laravel ; Phase 5B/6B/7B/8B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses) |
 | Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier |
@@ -297,7 +297,15 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 8B — Frontend Flutter de gestion des dépenses : IMPLÉMENTÉE ET TESTÉE (`TESTED`, 19 tests `test/features/expenses` réussis, `flutter analyze --no-pub` sans erreur). Validation explicite du propriétaire requise avant de déclarer la phase `COMPLETED` et avant de démarrer la Phase 9 (Dashboard/statistiques).**
+**Phase 9A — Navigation globale Flutter : IMPLÉMENTÉE ET TESTÉE (`TESTED`, 69 tests `test/app/router`, `test/features/members`, `test/features/dashboard` + 43 tests `test/features/contributions`, `test/features/expenses` réussis, `flutter analyze --no-pub` sans erreur). Validation explicite du propriétaire requise avant de déclarer la phase `COMPLETED` et avant de démarrer la Phase 9B (Backend Dashboard).**
+
+Notes Phase 9A :
+- Navigation principale implémentée avec `StatefulShellRoute.indexedStack` dans `lib/app/router/app_router.dart` et `MainShellScaffold` / `ParoisseBottomNav` (`lib/app/widgets/main_shell_scaffold.dart`) autour des 4 destinations : Accueil (`/dashboard`), Membres (`/members`), Activités (`/events`) et Finances (`/finances`).
+- La page centrale `FinancesPage` (`lib/features/finances/presentation/pages/finances_page.dart`) donne accès aux modules existants Contributions (`/contributions`) et Dépenses (`/expenses`) selon les permissions (`contributions.view`, `expenses.view`), sans dupliquer de logique métier.
+- Les pages secondaires (création, édition, détails, listes Contributions/Dépenses, `ParoisseSuccessScreen`) restent hors shell afin de masquer la barre inférieure et préserver leurs flux dédiés.
+- Le module Fidèles (`MemberCreatePage`, `MemberEditPage`, `MemberDetailPage` archivage/restauration) utilise désormais `ParoisseSuccessScreen` (`AppRoutes.success`) à la place des `SnackBar` de succès.
+
+Historique Phase 8B : frontend Dépenses `TESTED` (19 tests).
 
 Vérifications manuelles recommandées sur émulateur (`emulator-5554` / LDPlayer) connecté au backend Laravel local avant validation :
 - Parcourir la liste des dépenses (recherche debouncée, filtres statut/catégorie/devise/mode de paiement/période, tri, pagination, pull-to-refresh).

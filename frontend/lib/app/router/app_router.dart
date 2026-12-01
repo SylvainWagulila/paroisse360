@@ -17,12 +17,14 @@ import '../../features/events/presentation/pages/event_list_page.dart';
 import '../../features/expenses/presentation/pages/expense_detail_page.dart';
 import '../../features/expenses/presentation/pages/expense_form_pages.dart';
 import '../../features/expenses/presentation/pages/expense_list_page.dart';
+import '../../features/finances/presentation/pages/finances_page.dart';
 import '../../features/members/presentation/pages/member_detail_page.dart';
 import '../../features/members/presentation/pages/member_form_pages.dart';
 import '../../features/members/presentation/pages/member_list_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/splash/presentation/providers/splash_providers.dart';
 import '../../shared/widgets/paroisse_success_screen.dart';
+import '../widgets/main_shell_scaffold.dart';
 import 'auth_redirect.dart';
 
 /// Router central de l'application, sensible à l'état d'authentification.
@@ -77,19 +79,55 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           duration: const Duration(milliseconds: 250),
         ),
       ),
-      GoRoute(
-        path: AppRoutes.dashboard,
-        name: 'dashboard',
-        pageBuilder: (context, state) =>
-            _fadePage(state, const DashboardPage()),
+      // ── Shell principal (4 destinations persistantes) ─────────────────────
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return MainShellScaffold(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.dashboard,
+                name: 'dashboard',
+                pageBuilder: (context, state) =>
+                    _fadePage(state, const DashboardPage()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.members,
+                name: 'members',
+                pageBuilder: (context, state) =>
+                    _fadePage(state, const MemberListPage()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.events,
+                name: 'events',
+                pageBuilder: (context, state) =>
+                    _fadePage(state, const EventListPage()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.finances,
+                name: 'finances',
+                pageBuilder: (context, state) =>
+                    _fadePage(state, const FinancesPage()),
+              ),
+            ],
+          ),
+        ],
       ),
-      // ── Module Membres ───────────────────────────────────────────────────
-      GoRoute(
-        path: AppRoutes.members,
-        name: 'members',
-        pageBuilder: (context, state) =>
-            _fadePage(state, const MemberListPage()),
-      ),
+      // ── Pages secondaires Membres ────────────────────────────────────────
       GoRoute(
         path: AppRoutes.memberCreate,
         name: 'memberCreate',
@@ -158,13 +196,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
-      // ── Module Événements ─────────────────────────────────────────────────
-      GoRoute(
-        path: AppRoutes.events,
-        name: 'events',
-        pageBuilder: (context, state) =>
-            _fadePage(state, const EventListPage()),
-      ),
+      // ── Pages secondaires Événements ─────────────────────────────────────
       GoRoute(
         path: AppRoutes.eventCreate,
         name: 'eventCreate',

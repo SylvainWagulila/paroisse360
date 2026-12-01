@@ -6,6 +6,7 @@ import '../../../../core/constants/app_routes.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
+import '../../../../shared/widgets/paroisse_success_screen.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/models/member_model.dart';
 import '../providers/member_providers.dart';
@@ -320,12 +321,34 @@ class _MemberCreatePageState extends ConsumerState<MemberCreatePage> {
     if (member != null && mounted) {
       // Invalide la liste pour la recharger
       ref.read(memberListProvider.notifier).refresh();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Fidèle créé avec succès.')),
-        );
-        context.go(AppRoutes.memberDetail(member.id));
-      }
+      context.go(
+        AppRoutes.success,
+        extra: ParoisseSuccessArgs(
+          title: 'Fidèle enregistré avec succès !',
+          message:
+              '${member.fullName} (${member.memberNumber}) a été ajouté au registre.',
+          icon: Icons.person_add_alt_1_rounded,
+          details: [
+            ParoisseSuccessDetail(
+              label: 'N° membre',
+              value: member.memberNumber,
+            ),
+            ParoisseSuccessDetail(
+              label: 'Nom complet',
+              value: member.fullName,
+            ),
+            ParoisseSuccessDetail(label: 'Sexe', value: member.genderLabel),
+            if (member.phone != null)
+              ParoisseSuccessDetail(label: 'Téléphone', value: member.phone!),
+          ],
+          primaryActionLabel: 'Voir la fiche',
+          primaryActionIcon: Icons.visibility_outlined,
+          onPrimaryAction: (ctx) => ctx.go(AppRoutes.memberDetail(member.id)),
+          secondaryActionLabel: 'Retour aux fidèles',
+          secondaryActionIcon: Icons.people_alt_outlined,
+          onSecondaryAction: (ctx) => ctx.go(AppRoutes.members),
+        ),
+      );
     }
   }
 
@@ -746,12 +769,35 @@ class _MemberEditPageState extends ConsumerState<MemberEditPage> {
     if (updated != null && mounted) {
       ref.read(memberDetailProvider(id).notifier).update(updated);
       ref.read(memberListProvider.notifier).replaceMember(updated);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Fidèle mis à jour avec succès.')),
-        );
-        context.go(AppRoutes.memberDetail(id));
-      }
+      context.go(
+        AppRoutes.success,
+        extra: ParoisseSuccessArgs(
+          title: 'Fidèle mis à jour avec succès !',
+          message:
+              'Les informations de ${updated.fullName} ont été enregistrées.',
+          icon: Icons.check_circle_outline_rounded,
+          details: [
+            ParoisseSuccessDetail(
+              label: 'N° membre',
+              value: updated.memberNumber,
+            ),
+            ParoisseSuccessDetail(
+              label: 'Nom complet',
+              value: updated.fullName,
+            ),
+            ParoisseSuccessDetail(
+              label: 'Statut',
+              value: updated.isActive ? 'Actif' : 'Archivé',
+            ),
+          ],
+          primaryActionLabel: 'Voir la fiche',
+          primaryActionIcon: Icons.visibility_outlined,
+          onPrimaryAction: (ctx) => ctx.go(AppRoutes.memberDetail(id)),
+          secondaryActionLabel: 'Retour aux fidèles',
+          secondaryActionIcon: Icons.people_alt_outlined,
+          onSecondaryAction: (ctx) => ctx.go(AppRoutes.members),
+        ),
+      );
     }
   }
 
