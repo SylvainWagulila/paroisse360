@@ -97,6 +97,29 @@ void main() {
       );
     });
 
+    test('laisse un utilisateur authentifié accéder au module membres', () {
+      final auth = AuthState.authenticated(testUser);
+
+      // Sur /members, ne pas rediriger.
+      expect(
+        resolveAuthRedirect(
+          location: AppRoutes.members,
+          auth: auth,
+          splashCompleted: true,
+        ),
+        isNull,
+      );
+      // Sur /members/42, ne pas rediriger.
+      expect(
+        resolveAuthRedirect(
+          location: '/members/42',
+          auth: auth,
+          splashCompleted: true,
+        ),
+        isNull,
+      );
+    });
+
     test('redirige un utilisateur non connecté vers la connexion', () {
       const auth = AuthState.unauthenticated();
 

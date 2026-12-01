@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/constants/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../features/auth/presentation/providers/auth_providers.dart';
@@ -147,6 +149,15 @@ class DashboardPage extends ConsumerWidget {
                           _PermissionsWrap(permissions: user.permissions),
                         const SizedBox(height: AppDimensions.space2XL),
                         const _SessionVerifiedCard(),
+                        const SizedBox(height: AppDimensions.space2XL),
+                        // ── Accès rapide module Membres ──────────────────
+                        if (user.hasPermission('members.view'))
+                          _ModuleAccessCard(
+                            icon: Icons.people_alt_outlined,
+                            title: 'Fidèles',
+                            subtitle: 'Gérer les membres de la paroisse',
+                            onTap: () => context.go(AppRoutes.members),
+                          ),
                         const SizedBox(height: AppDimensions.space2XL),
                         _LogoutButton(
                           isLoading: authState.isLoggingOut,
@@ -632,6 +643,78 @@ class _LogoutButton extends StatelessWidget {
             color: AppColors.error,
             fontWeight: FontWeight.w700,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Carte d'accès rapide à un module métier.
+class _ModuleAccessCard extends StatelessWidget {
+  const _ModuleAccessCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(AppDimensions.spaceLG),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLightCard,
+          borderRadius: AppDimensions.borderRadiusCard,
+          border: Border.all(color: AppColors.borderLightSubtle),
+          boxShadow: AppDimensions.lightCardShadow,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: AppColors.textOnDarkPrimary, size: 22),
+            ),
+            const SizedBox(width: AppDimensions.spaceMD),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: AppColors.textMuted,
+            ),
+          ],
         ),
       ),
     );

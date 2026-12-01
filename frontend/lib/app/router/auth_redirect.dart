@@ -11,12 +11,17 @@ import '../../features/auth/presentation/state/auth_state.dart';
 ///    n'est accessible.
 /// 2. Pendant la vérification de la session (`/auth/me`) ou après une erreur
 ///    réseau, l'écran de vérification est affiché.
-/// 3. Un utilisateur authentifié accède au tableau de bord protégé.
+/// 3. Un utilisateur authentifié accède aux routes protégées.
 /// 4. Sinon (non connecté ou connexion en cours), l'écran de connexion est
 ///    affiché.
 ///
-/// Les routes publiques sont volontairement limitées au splash et au login :
-/// toute autre route est considérée comme protégée.
+/// Routes publiques : splash, login.
+/// Routes protégées : dashboard, /members et sous-routes.
+bool _isProtectedRoute(String location) {
+  return location.startsWith(AppRoutes.dashboard) ||
+      location.startsWith(AppRoutes.members);
+}
+
 String? resolveAuthRedirect({
   required String location,
   required AuthState auth,
@@ -25,7 +30,7 @@ String? resolveAuthRedirect({
   final onSplash = location == AppRoutes.splash;
   final onLogin = location == AppRoutes.login;
   final onSessionCheck = location == AppRoutes.sessionCheck;
-  final onDashboard = location == AppRoutes.dashboard;
+  final onProtected = _isProtectedRoute(location);
 
   if (!splashCompleted) {
     return onSplash ? null : AppRoutes.splash;
@@ -36,7 +41,11 @@ String? resolveAuthRedirect({
   }
 
   if (auth.isAuthenticated) {
-    return onDashboard ? null : AppRoutes.dashboard;
+    // Si sur une route publique non protégée, aller au dashboard.
+    if (!onProtected && !onSessionCheck) {
+      return AppRoutes.dashboard;
+    }
+    return null;
   }
 
   return onLogin ? null : AppRoutes.login;

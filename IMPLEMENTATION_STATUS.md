@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
-**Dernière mise à jour :** 30 novembre 2026
-**Version du suivi :** 1.4
+**Dernière mise à jour :** 1 décembre 2026
+**Version du suivi :** 1.5
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,13 +10,13 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 5A — API Backend de gestion des membres (`TESTED`) |
+| Phase actuelle | Phase 5B — Frontend Flutter de gestion des membres (`TESTED` unit/widget, intégration émulateur à vérifier) |
 | État global du MVP | `IN_PROGRESS` |
 | Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A validée par tests API Laravel) |
-| Modules métier | Fidèles backend `TESTED` ; autres modules `NOT_STARTED` (schéma et modèles préparés) |
-| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED`, autres modules métier `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A tests API Laravel ; Phase 5B câblée sur `/api/v1/members`, validation bout en bout émulateur à exécuter) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` (tests unitaires/widgets) ; autres modules `NOT_STARTED` |
+| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; non relancé après Phase 5B |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
 `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec
@@ -116,26 +116,26 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 |---|---|---|
 | Initialisation Flutter Android | `TESTED` | Flutter 3.50.0, Dart 3.14.0, package `com.paroisse360.paroisse360` |
 | Dépendances | `TESTED` | `flutter pub get` réussi |
-| Architecture feature-first | `IMPLEMENTED` | `app/`, `core/`, `shared/` ; modules dans `features/` à venir |
+| Architecture feature-first | `TESTED` | `app/`, `core/`, `shared/`, `features/auth/`, `features/dashboard/`, `features/members/`, `features/splash/` |
 | Design System (thème) | `TESTED` | Couleurs, typographie Plus Jakarta Sans, espacements, rayons, thème Material 3 |
-| Navigation GoRouter | `IMPLEMENTED` | Route initiale `/splash` ; garde auth implémentée (`auth_redirect.dart`) |
+| Navigation GoRouter | `TESTED` | Route initiale `/splash` ; garde auth étendue à `/members/*` (`auth_redirect.dart`) |
 | Splash animé de marque | `IMPLEMENTED` | `ParoisseSplashScreen`, `SplashPage`, provider `splashCompletedProvider` |
 | Écran de vérification de session | `IMPLEMENTED` | `SessionCheckPage`, bootstrap `/auth/me`, retry, logout |
 | Écran de connexion | `IMPLEMENTED` | `LoginPage`, validation, gestion erreurs, appel controller |
-| Dashboard provisoire | `IMPLEMENTED` | Profil, rôles, permissions, statut compte, logout |
+| Dashboard provisoire | `TESTED` | Profil, rôles, permissions, accès rapide module Fidèles (`members.view`), logout |
+| Module Fidèles (Phase 5B) | `TESTED` | Liste paginée, recherche debouncée 400 ms, filtres statut/sexe, fiche détaillée, création, modification, archivage/restauration, contrôle des permissions UI |
 | Interceptor 401 global | `IMPLEMENTED` | `UnauthorizedInterceptor` + `SessionExpiryNotifier` + purge session |
 | Configuration Dio | `IMPLEMENTED` | Base URL, timeouts, headers JSON, intercepteur Bearer, logs sûrs |
 | Gestion centralisée des erreurs réseau | `TESTED` | `ApiException` + tests 401/422/réseau |
-| Riverpod | `IMPLEMENTED` | `ProviderScope`, providers stockage token et Dio |
+| Riverpod | `TESTED` | `ProviderScope`, providers stockage token, Dio et module Membres |
 | Stockage sécurisé du token | `IMPLEMENTED` | `flutter_secure_storage` v11, `TokenStorage` + `hasToken`, jamais de mot de passe stocké |
 | Configuration d'environnement | `IMPLEMENTED` | `flutter_dotenv`, `.env.example`, fallback Android Emulator |
 | Page d'entrée technique | `NOT_STARTED` | Remplacée par le splash auth (Phase 4B) |
-| `flutter analyze` | `TESTED` | Aucun problème |
-| Tests Flutter | `TESTED` | 68 tests, 100 % réussis (Phase 3 + Phase 4B) |
-| Build APK debug | `TESTED` | `build\app\outputs\flutter-apk\app-debug.apk` |
-| Exécution sur émulateur | `TESTED` | Émulateur `SM S9210` (Android 9 API 28) ; login, restauration et dashboard validés |
-| Écrans métier | `NOT_STARTED` | Aucun écran métier développé |
-| Intégration API métier | `NOT_STARTED` | Aucune connexion aux endpoints métier |
+| `flutter analyze --no-pub` | `TESTED` | Aucun problème |
+| Tests Flutter | `TESTED` | 120 tests, 100 % réussis (Phase 3 + Phase 4B + Phase 5B) |
+| Build APK debug | `TESTED` | Validé en Phase 4B (`build\app\outputs\flutter-apk\app-debug.apk`) ; non régénéré en Phase 5B |
+| Exécution sur émulateur | `TESTED` | Validé en Phase 4B sur `SM S9210` (Android 9 API 28) ; parcours Phase 5B non encore testé sur émulateur |
+| Autres écrans métier | `NOT_STARTED` | Événements, contributions, dépenses, rapports PDF |
 
 ### Dépendances frontend installées
 
@@ -160,7 +160,7 @@ fonctionnel de bout en bout.
 | Module | Fondations DB | Backend API | Frontend | Intégration | Tests métier |
 |---|---|---|---|---|---|
 | Authentification / utilisateurs | `TESTED` | `TESTED` | `TESTED` (Phase 4B) | `TESTED` (Phase 4A/4B) | `TESTED` |
-| Fidèles | `TESTED` | `TESTED` (Phase 5A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (20 tests API) |
+| Fidèles | `TESTED` | `TESTED` (Phase 5A) | `TESTED` (Phase 5B) | `IMPLEMENTED` (câblage API réel, test émulateur à faire) | `TESTED` (20 tests API + tests unitaires/widgets Flutter) |
 | Événements | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Contributions | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Dépenses | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
@@ -191,8 +191,8 @@ métier complet.
 | Logout token revocation | Token courant révoqué, token secondaire conservé |
 | Tests authentification/auth (Phase 4A) | Login valide/récupération token, identifiants invalides, compte inactif, validation, rate limit, logout/révocation, me, autorisation, compte inactif protégé |
 | Phase 4B — Frontend Flutter auth | `TESTED` | Token sécurisé, bootstrap `/auth/me`, splash de marque, login, session-check, dashboard, 401 global, logout ; 68 tests Flutter réussis |
-| `flutter analyze` (frontend) | `TESTED` | Aucun problème |
-| `flutter test` (frontend) | `TESTED` | 68 tests, 100 % réussis |
+| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 5B) |
+| `flutter test --no-pub` (frontend) | `TESTED` | 120 tests, 100 % réussis (Phase 3 + Phase 4B + Phase 5B) |
 | Build APK debug (frontend) | `TESTED` | `build\app\outputs\flutter-apk\app-debug.apk` |
 | Validation émulateur Android (login / restauration session / logout) | `TESTED` | Backend Laravel local, émulateur `SM S9210` |
 | `CACHE_STORE` effectif | `file` |
@@ -252,6 +252,10 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 5A — API Backend de gestion des membres : TERMINÉE (`TESTED`).**
+**Phase 5B — Frontend Flutter de gestion des membres : IMPLÉMENTÉE ET TESTÉE EN TESTS AUTOMATISÉS (`TESTED`, 120 tests Flutter + `flutter analyze` sans erreur).**
 
-Prochaine étape : **Phase 5B — Module Flutter de gestion des fidèles**, connecté aux endpoints `/api/v1/members` (liste paginée, recherche, filtres, fiche détaillée, création, modification, archivage et restauration selon permissions).
+Vérification complémentaire recommandée avant la phase suivante : valider le parcours Phase 5B sur émulateur Android face au backend Laravel local (liste, pagination, recherche, création, modification, archivage/restauration).
+
+Limitation connue Phase 5B : le backend supporte un filtre `group_id`, non exposé dans le panneau de filtres mobile car aucun endpoint de liste des groupes n'est encore disponible dans l'API.
+
+Prochaine phase métier : **Phase 6 — Module Événements** (Backend API puis Frontend Flutter), ou prochain module selon le plan de développement.

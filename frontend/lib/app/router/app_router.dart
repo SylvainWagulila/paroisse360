@@ -8,6 +8,9 @@ import '../../features/auth/presentation/pages/session_check_page.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/state/auth_state.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/members/presentation/pages/member_detail_page.dart';
+import '../../features/members/presentation/pages/member_form_pages.dart';
+import '../../features/members/presentation/pages/member_list_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/splash/presentation/providers/splash_providers.dart';
 import 'auth_redirect.dart';
@@ -70,6 +73,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) =>
             _fadePage(state, const DashboardPage()),
       ),
+      // ── Module Membres ───────────────────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.members,
+        name: 'members',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const MemberListPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.memberCreate,
+        name: 'memberCreate',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const MemberCreatePage()),
+      ),
+      GoRoute(
+        path: '/members/:id',
+        name: 'memberDetail',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, MemberDetailPage(memberId: id));
+        },
+      ),
+      GoRoute(
+        path: '/members/:id/edit',
+        name: 'memberEdit',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, MemberEditPage(memberId: id));
+        },
+      ),
     ],
     errorBuilder: (context, state) => _RouteErrorPage(
       message: state.error?.toString() ?? 'Page introuvable.',
@@ -106,6 +144,22 @@ Page<void> _fadePage(
       return FadeTransition(opacity: curved, child: child);
     },
   );
+}
+
+class _NotFoundPage extends StatelessWidget {
+  const _NotFoundPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Text(
+          'Page introuvable.',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ),
+    );
+  }
 }
 
 class _RouteErrorPage extends StatelessWidget {

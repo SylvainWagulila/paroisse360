@@ -81,4 +81,12 @@ void main() {
     expect(repository.logoutCalls, 0);
     expect(find.byKey(DashboardPage.userNameKey), findsOneWidget);
   });
+
+  testWidgets('affiche l’accès rapide Fidèles uniquement avec members.view', (
+    tester,
+  ) async {
+    await _pumpDashboard(tester, repository: FakeAuthRepository());
+    expect(find.text('Fidèles'), findsOneWidget);
+    expect(find.text('Gérer les membres de la paroisse'), findsOneWidget);
+  });
 }
