@@ -990,51 +990,165 @@ Les devises définitives doivent correspondre à celles configurées dans la bas
 
 ## 10. Tableau de bord
 
+Tous les endpoints de cette section exigent un token Bearer valide et la permission `dashboard.view`. Les données sont en lecture seule.
+
+### 10.0 Période, devises et permissions
+
+**Période (`summary` et `charts`)**
+
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `period` | string | `current_month` | `current_month`, `previous_month`, `current_year` ou `custom`. |
+| `start_date` | date | — | Obligatoire avec `period=custom`. Fournie avec `end_date`, elle implique `period=custom` si `period` est absent. |
+| `end_date` | date | — | Obligatoire avec `period=custom` et postérieure ou égale à `start_date`. |
+
+- Les bornes sont inclusives et interprétées en **UTC**.
+- Une date seule (`Y-m-d`) couvre la journée entière, de `00:00:00` à `23:59:59`.
+- Une période `custom` ne peut pas dépasser **366 jours**.
+- La période de comparaison est la période équivalente précédente immédiate : mois précédent, année précédente, ou même durée se terminant juste avant `start_date`.
+- Fournir `start_date` ou `end_date` avec une période autre que `custom` produit une erreur `422`.
+
+**Devises**
+
+- `currency_code` : code à 3 lettres existant (insensible à la casse).
+- Sans filtre : une entrée par devise active, plus toute devise inactive ayant des transactions sur la période.
+- Les montants de devises différentes ne sont **jamais** additionnés ni convertis.
+- Les transactions au statut `cancelled` sont exclues des totaux, des répartitions et des graphiques.
+
+**Permissions et accès partiel**
+
+| Donnée | Permission requise |
+|---|---|
+| `members` | `members.view` |
+| `events` | `events.view` |
+| `finances` → contributions | `contributions.view` |
+| `finances` → dépenses | `expenses.view` |
+| `balance` et comparaison de solde | `contributions.view` **et** `expenses.view` |
+
+- Les sections non autorisées sont omises de la réponse (`summary`) ou des séries (`charts`, `recent-activities`).
+- `charts` et `recent-activities` retournent `403` si l'utilisateur n'a ni `contributions.view` ni `expenses.view`.
+- `upcoming-events` retourne `403` sans `events.view`.
+
 ### 10.1 Statistiques générales
 
 **GET** `/dashboard/summary`
 
-Paramètres :
+Paramètres : `period`, `start_date`, `end_date`, `currency_code`.
 
-- `start_date`
-- `end_date`
-- `currency_code`
-
-Réponse indicative :
+Réponse :
 
 ```json
 {
   "success": true,
+  "message": "Résumé du tableau de bord récupéré avec succès.",
   "data": {
+    "period": {
+      "key": "current_month",
+      "start": "2026-12-01T00:00:00+00:00",
+      "end": "2026-12-31T23:59:59+00:00",
+      "previous": {
+        "start": "2026-11-01T00:00:00+00:00",
+        "end": "2026-11-30T23:59:59+00:00"
+      },
+      "timezone": "UTC"
+    },
+    "access": {
+      "members": true,
+      "events": true,
+      "contributions": true,
+      "expenses": true
+    },
     "members": {
       "total": 250,
       "active": 230,
-      "archived": 20
+      "archived": 20,
+      "new_in_period": 6
     },
     "events": {
-      "upcoming": 4
-    },
-    "finances": [
-      {
-        "currency_code": "USD",
-        "total_contributions": "2500.00",
-        "total_expenses": "850.00",
-        "balance": "1650.00"
-      },
-      {
-        "currency_code": "CDF",
-        "total_contributions": "500000.00",
-        "total_expenses": "150000.00",
-        "balance": "350000.00"
+      "upcoming": 4,
+      "in_period": 12,
+      "by_status": {
+        "planned": 5,
+        "in_progress": 2,
+        "finished": 4,
+        "cancelled": 1
       }
-    ]
+    },
+    "finances": {
+      "comparison_period": {
+        "start": "2026-11-01T00:00:00+00:00",
+        "end": "2026-11-30T23:59:59+00:00"
+      },
+      "currencies": [
+        {
+          "currency": {
+            "code": "CDF",
+            "name": "Franc congolais",
+            "symbol": "FC",
+            "decimal_places": 2
+          },
+          "has_data": true,
+          "previous": {
+            "contributions": { "total": "400000.00", "count": 8 },
+            "expenses": { "total": "120000.00", "count": 3 },
+            "balance": "280000.00"
+          },
+          "change": {
+            "contributions": "100000.00",
+            "expenses": "30000.00",
+            "balance": "70000.00"
+          },
+          "contributions": {
+            "total": "500000.00",
+            "count": 9,
+            "by_category": [
+              {
+                "category_id": 1,
+                "name": "Dîme",
+                "slug": "tithe",
+                "total": "300000.00",
+                "count": 6
+              }
+            ]
+          },
+          "expenses": {
+            "total": "150000.00",
+            "count": 3,
+            "by_category": [
+              {
+                "category_id": 1,
+                "name": "Opérations",
+                "slug": "operations",
+                "total": "150000.00",
+                "count": 3
+              }
+            ]
+          },
+          "balance": "350000.00"
+        }
+      ]
+    }
   }
 }
 ```
 
-Les montants doivent être calculés côté backend à partir des transactions valides.
+Définitions :
 
-Il est interdit de mélanger les montants de devises différentes dans un même total.
+- `members.total` : tous les fidèles, tous statuts confondus.
+- `members.active` / `members.archived` : répartition par statut.
+- `members.new_in_period` : fidèles dont `registration_date` tombe dans la période (bornes incluses).
+- `events.upcoming` : événements non annulés dont `starts_at >= now`, indépendamment de la période.
+- `events.in_period` : événements dont `starts_at` tombe dans la période, tous statuts confondus.
+- `events.by_status` : répartition des événements de la période par statut.
+- `finances` : absent si l'utilisateur n'a aucune permission financière.
+- `access` : indique les sections effectivement disponibles.
+- `contributions` / `expenses` : total et nombre de transactions **actives** de la période, plus la répartition par catégorie triée par `sort_order` puis nom.
+- `previous` : mêmes indicateurs sur la période de comparaison, pour les transactions actives.
+- `change` : variation absolue `courant - précédent`, pouvant être négative.
+- `balance` : `contributions - expenses`, uniquement lorsque les deux permissions sont accordées.
+- `has_data` : au moins une transaction active existe sur la période pour cette devise.
+
+Les montants sont des chaînes décimales à 2 décimales, calculées avec une arithmétique exacte côté backend.
 
 ### 10.2 Données des graphiques
 
@@ -1042,46 +1156,143 @@ Il est interdit de mélanger les montants de devises différentes dans un même 
 
 Paramètres :
 
-- `start_date`
-- `end_date`
-- `currency_code`
-- `group_by` : `day`, `month` ou `year`.
-
-Retourne les données nécessaires aux graphiques des contributions et des dépenses.
+- `period`, `start_date`, `end_date`, `currency_code`
+- `group_by` : `day`, `month` ou `year` (défaut : `month`).
 
 Exemple :
 
 ```json
 {
   "success": true,
+  "message": "Données des graphiques récupérées avec succès.",
   "data": {
-    "contributions": [
+    "period": {
+      "key": "current_year",
+      "start": "2026-01-01T00:00:00+00:00",
+      "end": "2026-12-31T23:59:59+00:00",
+      "previous": {
+        "start": "2025-01-01T00:00:00+00:00",
+        "end": "2025-12-31T23:59:59+00:00"
+      },
+      "timezone": "UTC"
+    },
+    "group_by": "month",
+    "access": {
+      "members": true,
+      "events": true,
+      "contributions": true,
+      "expenses": true
+    },
+    "currencies": [
       {
-        "period": "2026-11",
-        "amount": "1200.00"
+        "currency": {
+          "code": "USD",
+          "name": "Dollar américain",
+          "symbol": "$",
+          "decimal_places": 2
+        },
+        "has_data": true,
+        "contributions": [
+          { "period": "2026-01", "amount": "0.00", "count": 0 },
+          { "period": "2026-02", "amount": "1200.00", "count": 12 }
+        ],
+        "expenses": [
+          { "period": "2026-01", "amount": "0.00", "count": 0 },
+          { "period": "2026-02", "amount": "450.00", "count": 3 }
+        ]
       }
     ],
-    "expenses": [
-      {
-        "period": "2026-11",
-        "amount": "450.00"
-      }
-    ]
+    "has_data": true
   }
 }
 ```
+
+Règles :
+
+- Les séries sont produites par devise ; aucune devise n'est convertie.
+- Chaque période de la plage est présente, y compris les périodes sans transaction (`amount: "0.00"`, `count: 0`).
+- Libellés : `Y-m-d` pour `day`, `Y-m` pour `month`, `Y` pour `year`.
+- Seules les séries autorisées par les permissions sont présentes.
+- Les transactions `cancelled` ne sont jamais comptées.
+- `has_data` au niveau supérieur vaut `true` dès qu'au moins une série contient une transaction.
 
 ### 10.3 Activités récentes
 
 **GET** `/dashboard/recent-activities`
 
-Retourne les dernières contributions, dépenses et activités pertinentes accessibles à l'utilisateur connecté.
+Paramètres :
+
+- `limit` : entier de `1` à `20` (défaut : `5`).
+
+Réponse :
+
+```json
+{
+  "success": true,
+  "message": "Activités récentes récupérées avec succès.",
+  "data": {
+    "access": {
+      "contributions": true,
+      "expenses": true
+    },
+    "contributions": [
+      { "id": 42, "status": "cancelled", "amount": "50.00" }
+    ],
+    "expenses": [
+      { "id": 17, "status": "active", "amount": "20.00" }
+    ]
+  }
+}
+```
+
+Règles :
+
+- Retourne les transactions actives **et** annulées, avec leur `status` et leurs informations d'annulation.
+- Triées par date métier décroissante (`contributed_at` / `spent_at`), puis par identifiant décroissant.
+- Les listes non autorisées sont omises.
+- `403` si l'utilisateur n'a aucune permission financière.
+
+Les objets complets respectent les formats de `ContributionResource` et `ExpenseResource` décrits aux sections 7 et 8.
 
 ### 10.4 Événements à venir
 
 **GET** `/dashboard/upcoming-events`
 
-Retourne les prochains événements selon les permissions de l'utilisateur.
+Paramètres :
+
+- `limit` : entier de `1` à `20` (défaut : `5`).
+
+Réponse :
+
+```json
+{
+  "success": true,
+  "message": "Événements à venir récupérés avec succès.",
+  "data": {
+    "events": [
+      { "id": 8, "title": "Culte dominical", "status": "planned" }
+    ]
+  }
+}
+```
+
+Règles :
+
+- Sélectionne les événements dont `starts_at >= now` et dont le statut est `planned`, `in_progress` ou `finished`.
+- Les événements `cancelled` sont exclus.
+- Tri par `starts_at` croissant, puis par identifiant croissant.
+- `403` sans `events.view`.
+
+Les objets complets respectent le format de `EventResource` décrit à la section 6.
+
+### 10.5 Erreurs
+
+| Cas | Statut | Code |
+|---|---|---|
+| Token absent ou invalide | `401` | `UNAUTHENTICATED` |
+| Compte inactif | `403` | `ACCOUNT_INACTIVE` |
+| Permission insuffisante | `403` | `FORBIDDEN` |
+| Paramètres invalides | `422` | `VALIDATION_ERROR` |
 
 ---
 

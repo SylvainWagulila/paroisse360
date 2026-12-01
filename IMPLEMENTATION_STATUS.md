@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 9A — Navigation globale Flutter (`TESTED`) |
+| Phase actuelle | Phase 9B — Backend Dashboard et statistiques (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A tests API Laravel ; Phase 5B/6B/7B/8B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; autres modules `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, autres modules métier `NOT_STARTED` |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend `NOT_STARTED`, autres modules métier `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B tests API Laravel ; Phase 5B/6B/7B/8B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses ; Dashboard frontend Phase 9C à câbler) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -47,6 +47,18 @@ journalisation (`expense.created/updated/cancelled`) et annulation tracée sans
 suppression physique. Aucun fichier Flutter n'a été modifié et aucun commit n'a
 été effectué.
 
+Phase 9B a livré le backend du tableau de bord et des statistiques :
+`GET /api/v1/dashboard/summary`, `GET /api/v1/dashboard/charts`,
+`GET /api/v1/dashboard/recent-activities` et
+`GET /api/v1/dashboard/upcoming-events`. Les agrégats sont calculés en SQL
+(`COUNT`, `SUM`, `GROUP BY`) par devise, les transactions annulées sont exclues
+des totaux et des graphiques, et les montants utilisent une arithmétique décimale
+exacte (`brick/math`) sans conversion de devise. Les sections sont filtrées selon
+les permissions (`members.view`, `events.view`, `contributions.view`,
+`expenses.view`) et les périodes sont validées en UTC avec une période de
+comparaison équivalente précédente. Aucun fichier Flutter n'a été modifié, aucune
+migration n'a été ajoutée et aucun commit n'a été effectué.
+
 ---
 
 ## 2. Backend — Laravel
@@ -69,15 +81,16 @@ suppression physique. Aucun fichier Flutter n'a été modifié et aucun commit n
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 117 tests, 1091 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A) |
-| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur tous les fichiers Phase 8A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
+| Tests backend | `TESTED` | 131 tests, 1353 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B) |
+| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur tous les fichiers Phase 9B ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
 | Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
 | Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
 | Module Fidèles (`/api/v1/members`) | `TESTED` | Phase 5A — Liste paginée, recherche, filtres, CRUD, archivage, restauration, journalisation |
 | Module Événements (`/api/v1/events`) | `TESTED` | Phase 6A — Liste paginée, recherche, filtres statut/type/responsable/période, CRUD, annulation tracée |
 | Module Contributions (`/api/v1/contributions`) | `TESTED` | Phase 7A — Liste paginée, recherche, filtres, création, détails, modification, annulation motivée, traçabilité, intégrité financière |
 | Module Dépenses (`/api/v1/expenses`) | `TESTED` | Phase 8A — Liste paginée, recherche, filtres, création, détails, modification, annulation motivée, références `EXP-…`, traçabilité, intégrité financière |
-| Autres CRUD métier | `NOT_STARTED` | Dashboard et rapports PDF hors périmètre Phase 8A |
+| Module Dashboard (`/api/v1/dashboard/*`) | `TESTED` | Phase 9B — Résumé membres/événements/finances, graphiques par devise, activités récentes, événements à venir, périodes UTC, permissions partielles, montants décimaux exacts |
+| Autres CRUD métier | `NOT_STARTED` | Rapports PDF hors périmètre Phase 9B |
 
 ### Routes disponibles
 
@@ -107,6 +120,10 @@ POST /api/v1/expenses              (auth:sanctum + actif + expenses.create) → 
 GET  /api/v1/expenses/{expense}    (auth:sanctum + actif + expenses.view) → 200 / 401 / 403 / 404
 PUT  /api/v1/expenses/{expense}    (auth:sanctum + actif + expenses.update) → 200 / 401 / 403 / 404 / 409 / 422
 POST /api/v1/expenses/{expense}/cancel (auth:sanctum + actif + expenses.cancel) → 200 / 401 / 403 / 404 / 409 / 422
+GET  /api/v1/dashboard/summary             (auth:sanctum + actif + dashboard.view) → 200 / 401 / 403 / 422
+GET  /api/v1/dashboard/charts              (auth:sanctum + actif + dashboard.view + vue financière) → 200 / 401 / 403 / 422
+GET  /api/v1/dashboard/recent-activities   (auth:sanctum + actif + dashboard.view + vue financière) → 200 / 401 / 403 / 422
+GET  /api/v1/dashboard/upcoming-events     (auth:sanctum + actif + dashboard.view + events.view) → 200 / 401 / 403 / 422
 ```
 
 ### Packages backend ajoutés
@@ -199,7 +216,7 @@ fonctionnel de bout en bout.
 | Événements | `TESTED` | `TESTED` (Phase 6A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (14 tests API `EventTest`) |
 | Contributions | `TESTED` | `TESTED` (Phase 7A) | `TESTED` (Phase 7B) | `IMPLEMENTED` (câblage `/api/v1/contributions`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 24 tests unitaires/widgets Flutter) |
 | Dépenses | `TESTED` | `TESTED` (Phase 8A) | `TESTED` (Phase 8B) | `IMPLEMENTED` (câblage `/api/v1/expenses`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 19 tests unitaires/widgets Flutter) |
-| Dashboard / statistiques | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Dashboard / statistiques | `TESTED` | `TESTED` (Phase 9B) | `NOT_STARTED` (Phase 9C) | `NOT_STARTED` | `TESTED` (14 tests API `DashboardTest`) |
 | Rapports financiers PDF | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 
 `TESTED` sur les fondations DB signifie : migrations, contraintes, relations,
@@ -220,7 +237,9 @@ métier complet.
 | `php artisan test` (Phase 7A) | 99 tests, 820 assertions, tous réussis (dont 18 tests `ContributionTest`) |
 | `php artisan test --filter=ExpenseTest` (Phase 8A) | 18 tests, 271 assertions, tous réussis |
 | `php artisan test` (Phase 8A) | 117 tests, 1091 assertions, tous réussis (aucune régression) |
-| `php vendor/bin/pint --test` (fichiers Phase 8A) | Réussi sur les 10 fichiers créés/modifiés ; des alertes de formatage préexistantes restent sur certains fichiers des phases Membres/Événements |
+| `php artisan test --filter=DashboardTest` (Phase 9B) | 14 tests, 262 assertions, tous réussis |
+| `php artisan test` (Phase 9B) | 131 tests, 1353 assertions, tous réussis (aucune régression) |
+| `php vendor/bin/pint --test` (fichiers Phase 9B) | Réussi sur les 10 fichiers créés/modifiés ; des alertes de formatage préexistantes restent sur certains fichiers des phases Membres/Événements |
 | Collection Postman Contributions (`docs/postman/`) | 32 requêtes réparties en 6 dossiers ; fichiers JSON validés ; exécution bout en bout non lancée (seeder de démonstration non exécuté) |
 | `GET /api/v1/health` | 200, payload conforme |
 | Rate limiting (`/api/v1/health`) | 60 requêtes autorisées puis `429` ; cache fichier vérifié |
@@ -286,6 +305,11 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
   `CON-YYYYMM-000001` et `EXP-YYYYMM-000001` implémentés, validation officielle
   des formats restante.
 - Catégories définitives de contributions et dépenses.
+- Tableau de bord : période par défaut (`current_month`), période de comparaison
+  (période équivalente précédente), limites de période personnalisée (366 jours),
+  définition de « prochains événements » (`starts_at >= now`, statuts non annulés)
+  et exposition de toutes les devises actives dans les agrégats. Ces choix sont
+  implémentés mais restent à valider par le propriétaire.
 - Niveau de détail du rapport PDF.
 - Justificatif de dépense : simple champ ou upload au MVP. Phase 8A : `receipt_path`
   existe en base et est exposé en lecture seule, mais aucun upload ni écriture
@@ -297,7 +321,18 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 9A — Navigation globale Flutter : IMPLÉMENTÉE ET TESTÉE (`TESTED`, 69 tests `test/app/router`, `test/features/members`, `test/features/dashboard` + 43 tests `test/features/contributions`, `test/features/expenses` réussis, `flutter analyze --no-pub` sans erreur). Validation explicite du propriétaire requise avant de déclarer la phase `COMPLETED` et avant de démarrer la Phase 9B (Backend Dashboard).**
+**Phase 9B — Backend Dashboard et statistiques : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 14 tests `DashboardTest`, suite complète 131 tests réussis, Pint réussi). Validation explicite du propriétaire requise avant de déclarer la phase `COMPLETED` et avant de démarrer la Phase 9C (Frontend Dashboard).**
+
+Notes Phase 9B :
+- Les quatre endpoints (`summary`, `charts`, `recent-activities`, `upcoming-events`) sont protégés par `dashboard.view`; les données financières et les sections membres/événements sont filtrées par permissions supplémentaires.
+- Périodes disponibles : `current_month` (défaut), `previous_month`, `current_year` et `custom`; bornes incluses en UTC, période personnalisée limitée à 366 jours, comparaison avec la période équivalente précédente.
+- Les agrégats financiers sont calculés par devise, sans conversion ni total multi-devises; les transactions `cancelled` sont exclues des totaux et graphiques, mais restent visibles dans `recent-activities` avec leur statut.
+- Les montants sont des chaînes à 2 décimales produites avec `brick/math` (arithmétique exacte).
+- `charts` remplit les périodes sans données à `0.00` et expose `has_data` par devise et au niveau global.
+- `upcoming-events` retourne les événements `planned`, `in_progress` ou `finished` dont `starts_at >= now`, triés par date, sans les annulés.
+- Contrat API section 10 et notes d'architecture mis à jour. Aucune migration, aucun changement Flutter, aucun commit.
+
+**Phase 9A — Navigation globale Flutter : IMPLÉMENTÉE ET TESTÉE (`TESTED`, 69 tests `test/app/router`, `test/features/members`, `test/features/dashboard` + 43 tests `test/features/contributions`, `test/features/expenses` réussis, `flutter analyze --no-pub` sans erreur).**
 
 Notes Phase 9A :
 - Navigation principale implémentée avec `StatefulShellRoute.indexedStack` dans `lib/app/router/app_router.dart` et `MainShellScaffold` / `ParoisseBottomNav` (`lib/app/widgets/main_shell_scaffold.dart`) autour des 4 destinations : Accueil (`/dashboard`), Membres (`/members`), Activités (`/events`) et Finances (`/finances`).

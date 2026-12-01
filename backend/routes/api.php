@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ContributionController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -31,6 +32,22 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
 
     Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
+
+    Route::get('/dashboard/summary', [DashboardController::class, 'summary'])
+        ->middleware('permission:dashboard.view')
+        ->name('api.v1.dashboard.summary');
+
+    Route::get('/dashboard/charts', [DashboardController::class, 'charts'])
+        ->middleware('permission:dashboard.view')
+        ->name('api.v1.dashboard.charts');
+
+    Route::get('/dashboard/recent-activities', [DashboardController::class, 'recentActivities'])
+        ->middleware('permission:dashboard.view')
+        ->name('api.v1.dashboard.recent-activities');
+
+    Route::get('/dashboard/upcoming-events', [DashboardController::class, 'upcomingEvents'])
+        ->middleware('permission:dashboard.view')
+        ->name('api.v1.dashboard.upcoming-events');
 
     Route::get('/members', [MemberController::class, 'index'])
         ->middleware('permission:members.view')

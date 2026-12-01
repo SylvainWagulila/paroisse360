@@ -215,6 +215,16 @@ Exemples :
 - Annulations financières : motif, auteur, date, statut et journal dans une opération cohérente.
 - Ne pas supprimer physiquement les transactions depuis les opérations métier.
 
+#### Agrégations et statistiques
+
+- Les indicateurs du tableau de bord sont calculés côté backend dans `DashboardService`, en lecture seule.
+- Les agrégats financiers utilisent le SQL (`COUNT`, `SUM`, `GROUP BY`) et excluent le statut `cancelled`.
+- Les montants sont additionnés avec une arithmétique décimale exacte (`brick/math`) et ne sont jamais convertis entre devises.
+- Les réponses financières sont structurées par devise ; aucun total global multi-devises n'est produit.
+- Les périodes sont exprimées en UTC, avec des bornes incluses et une période de comparaison équivalente précédente.
+- Les sections sont filtrées selon les permissions de consultation (`members.view`, `events.view`, `contributions.view`, `expenses.view`).
+- Les listes récentes et les événements à venir réutilisent les API Resources existantes et chargent leurs relations pour éviter les requêtes N+1.
+
 ### 4.3 API REST
 
 - Base : `/api/v1`.
@@ -255,7 +265,10 @@ GET    /api/v1/expenses/{id}
 PUT    /api/v1/expenses/{id}
 POST   /api/v1/expenses/{id}/cancel
 
-GET    /api/v1/dashboard
+GET    /api/v1/dashboard/summary
+GET    /api/v1/dashboard/charts
+GET    /api/v1/dashboard/recent-activities
+GET    /api/v1/dashboard/upcoming-events
 GET    /api/v1/reports/financial
 GET    /api/v1/reports/financial/pdf
 ```
