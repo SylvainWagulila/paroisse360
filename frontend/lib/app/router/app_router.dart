@@ -14,6 +14,9 @@ import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/events/presentation/pages/event_detail_page.dart';
 import '../../features/events/presentation/pages/event_form_pages.dart';
 import '../../features/events/presentation/pages/event_list_page.dart';
+import '../../features/expenses/presentation/pages/expense_detail_page.dart';
+import '../../features/expenses/presentation/pages/expense_form_pages.dart';
+import '../../features/expenses/presentation/pages/expense_list_page.dart';
 import '../../features/members/presentation/pages/member_detail_page.dart';
 import '../../features/members/presentation/pages/member_form_pages.dart';
 import '../../features/members/presentation/pages/member_list_page.dart';
@@ -223,6 +226,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             return _fadePage(state, const _NotFoundPage());
           }
           return _fadePage(state, ContributionEditPage(contributionId: id));
+        },
+      ),
+      // ── Module Dépenses ───────────────────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.expenses,
+        name: 'expenses',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const ExpenseListPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.expenseCreate,
+        name: 'expenseCreate',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const ExpenseCreatePage()),
+      ),
+      GoRoute(
+        path: '/expenses/:id',
+        name: 'expenseDetail',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, ExpenseDetailPage(expenseId: id));
+        },
+      ),
+      GoRoute(
+        path: '/expenses/:id/edit',
+        name: 'expenseEdit',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, ExpenseEditPage(expenseId: id));
         },
       ),
     ],

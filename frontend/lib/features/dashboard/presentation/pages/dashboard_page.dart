@@ -181,6 +181,19 @@ class DashboardPage extends ConsumerWidget {
                                 'Enregistrer et suivre les dîmes, offrandes et dons',
                             onTap: () => context.go(AppRoutes.contributions),
                           ),
+                        if ((user.hasPermission('members.view') ||
+                                user.hasPermission('events.view') ||
+                                user.hasPermission('contributions.view')) &&
+                            user.hasPermission('expenses.view'))
+                          const SizedBox(height: AppDimensions.spaceMD),
+                        if (user.hasPermission('expenses.view'))
+                          _ModuleAccessCard(
+                            icon: Icons.receipt_long_outlined,
+                            title: 'Dépenses',
+                            subtitle:
+                                'Enregistrer et suivre les dépenses paroissiales',
+                            onTap: () => context.go(AppRoutes.expenses),
+                          ),
                         const SizedBox(height: AppDimensions.space2XL),
                         _LogoutButton(
                           isLoading: authState.isLoggingOut,
