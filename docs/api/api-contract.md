@@ -734,26 +734,46 @@ Aucun endpoint `DELETE` n'est exposé. Une contribution ne doit jamais être sup
 
 ## 8. Gestion des dépenses
 
+Les dépenses représentent les sorties de fonds de la paroisse. Chaque montant est
+associé à une seule devise : aucune conversion monétaire n'est effectuée par l'API
+et aucun total multi-devises n'est calculé par les endpoints de dépenses.
+
+Le champ canonique de date est `spent_at` (colonne de la base de données). Le champ
+documenté historiquement `expense_date` reste accepté en entrée comme alias.
+Le champ `description` de la base est le seul champ de texte libre ; `notes` est
+accepté en entrée comme alias de `description` et n'est jamais persisté séparément.
+
 ### 8.1 Liste des dépenses
 
-**GET** `/expenses`
+**GET** `/expenses` (Permission : `expenses.view`)
 
 Paramètres :
 
-- `search`
-- `category_id`
-- `event_id`
-- `payment_method`
-- `currency_code`
-- `start_date`
-- `end_date`
-- `status`
-- `page`
-- `per_page`
+| Paramètre | Description |
+|---|---|
+| `search` | Référence, libellé, description ou titre de l'événement associé |
+| `category_id` | Identifiant de la catégorie de dépense |
+| `event_id` | Identifiant de l'événement associé |
+| `payment_method` | `cash`, `mobile_money`, `bank_transfer` ou `other` |
+| `currency_code` | Code ISO de la devise, par exemple `USD` ou `CDF` |
+| `start_date` | Date de début (incluse), comparée à `spent_at` |
+| `end_date` | Date de fin (incluse), comparée à `spent_at` |
+| `status` | `active` ou `cancelled` |
+| `page` | Numéro de page |
+| `per_page` | Résultats par page (max 100, défaut 15) |
+| `sort_by` | `spent_at` (défaut), `amount`, `reference`, `label`, `status` ou `created_at` |
+| `sort_order` | `asc` ou `desc` (défaut `desc`) |
+
+Les dépenses annulées sont incluses par défaut afin de conserver la visibilité de
+l'historique. Utiliser `status=cancelled` pour les isoler ou `status=active` pour
+ne retourner que les dépenses courantes.
+
+Réponse paginée standard : `data` contient la collection et `meta` contient
+`current_page`, `per_page`, `total` et `last_page`.
 
 ### 8.2 Création d'une dépense
 
-**POST** `/expenses`
+**POST** `/expenses` (Permission : `expenses.create`)
 
 Requête :
 
@@ -771,19 +791,110 @@ Requête :
 }
 ```
 
-Le backend génère automatiquement une référence unique et identifie l'utilisateur ayant enregistré la dépense.
+Règles de validation :
+
+| Champ | Règle |
+|---|---|
+| `label` | Obligatoire ; 180 caractères maximum |
+| `category_id` | Obligatoire ; catégorie existante et active |
+| `event_id` | Facultatif ; événement existant et non annulé |
+| `amount` | Obligatoire ; strictement positif ; au maximum 2 décimales ; valeur maximale `9999999999999.99` (`DECIMAL(15,2)`) |
+| `currency_code` | Devise active, code de 3 caractères ; ou `currency_id` |
+| `currency_id` | Variante acceptée à la place de `currency_code` ; si les deux sont fournis, ils doivent désigner la même devise |
+| `expense_date` | Obligatoire (lui ou `spent_at`) ; date ISO 8601 |
+| `spent_at` | Alias canonique de `expense_date` ; si les deux sont fournis, ils doivent désigner la même date |
+| `payment_method` | Obligatoire ; `cash`, `mobile_money`, `bank_transfer` ou `other` |
+| `description` | Facultatif ; 5000 caractères maximum |
+| `notes` | Alias de `description` ; lorsque les deux sont fournis, ils doivent être identiques |
+
+Les champs `reference`, `status`, `recorded_by`, `cancelled_at`, `cancelled_by`,
+`cancellation_reason` et `receipt_path` sont gérés exclusivement par le backend.
+Toute tentative de les fournir retourne `422`. L'upload de justificatif reste une
+décision MVP ouverte ; `receipt_path` est donc exposé en lecture seule et reste
+`null` dans cette phase.
+
+Le backend :
+
+- Génère une référence unique au format `EXP-YYYYMM-000001`.
+- Fixe `recorded_by` à partir de l'utilisateur authentifié.
+- Définit le statut initial `active`.
+- Vérifie l'existence et l'activité de la catégorie et de la devise.
+- Enregistre la dépense dans une transaction et journalise l'action `expense.created`.
+
+Réponse : `201 Created` avec la dépense créée.
 
 ### 8.3 Détails d'une dépense
 
-**GET** `/expenses/{id}`
+**GET** `/expenses/{id}` (Permission : `expenses.view`)
+
+Retourne la dépense avec les données publiques de la catégorie (`category`), de
+l'événement (`event`), de la devise (`currency`), de l'enregistreur
+(`recorded_by_user`) et de l'auteur de l'annulation (`cancelled_by_user`). Aucune
+donnée sensible du compte utilisateur (mot de passe, email, téléphone) n'est exposée.
+
+Exemple de ressource :
+
+```json
+{
+  "id": 17,
+  "reference": "EXP-202611-000017",
+  "label": "Achat de matériel",
+  "category_id": 6,
+  "category": {
+    "id": 6,
+    "name": "Matériel",
+    "slug": "equipment"
+  },
+  "event_id": null,
+  "event": null,
+  "currency_id": 1,
+  "currency": {
+    "id": 1,
+    "code": "USD",
+    "name": "Dollar américain",
+    "symbol": "$"
+  },
+  "amount": "75.00",
+  "spent_at": "2026-11-28T00:00:00+00:00",
+  "payment_method": "cash",
+  "description": "Achat de matériel pour les activités.",
+  "receipt_path": null,
+  "recorded_by": 3,
+  "recorded_by_user": {
+    "id": 3,
+    "name": "Trésorier"
+  },
+  "status": "active",
+  "cancelled_at": null,
+  "cancelled_by": null,
+  "cancelled_by_user": null,
+  "cancellation_reason": null,
+  "created_at": "2026-11-28T10:30:00+00:00",
+  "updated_at": "2026-11-28T10:30:00+00:00"
+}
+```
 
 ### 8.4 Modification d'une dépense
 
-**PUT** `/expenses/{id}`
+**PUT** `/expenses/{id}` (Permission : `expenses.update`)
+
+Permet de modifier partiellement les champs suivants : `label`, `category_id`,
+`event_id`, `amount`, `currency_code` ou `currency_id`, `spent_at` ou
+`expense_date`, `payment_method`, `description` ou `notes`.
+
+Règles :
+
+- Une dépense annulée ne peut pas être modifiée : retourne `409 Conflict`.
+- `reference`, `status`, `recorded_by`, `receipt_path` et les champs d'annulation
+  ne sont pas modifiables via cet endpoint : retourne `422` s'ils sont fournis.
+- Le changement de statut passe exclusivement par l'endpoint d'annulation.
+- Les valeurs modifiées sont validées avec les mêmes règles que la création.
+- Les changements sont journalisés dans `activity_logs` avec les valeurs
+  avant/après (`expense.updated`).
 
 ### 8.5 Annulation d'une dépense
 
-**POST** `/expenses/{id}/cancel`
+**POST** `/expenses/{id}/cancel` (Permission : `expenses.cancel`)
 
 Requête :
 
@@ -793,7 +904,21 @@ Requête :
 }
 ```
 
-Une dépense annulée ne doit plus être incluse dans les totaux financiers actifs.
+`reason` est obligatoire (500 caractères maximum). L'annulation :
+
+- Passe la dépense au statut `cancelled`.
+- Renseigne `cancelled_at`, `cancelled_by` et `cancellation_reason`.
+- Ne supprime jamais physiquement la dépense.
+- Retourne `409 Conflict` si la dépense est déjà annulée.
+- Journalise l'action `expense.cancelled`.
+
+Une dépense annulée ne doit plus être incluse dans les totaux financiers actifs,
+tout en restant consultable dans l'historique.
+
+### 8.6 Suppression
+
+Aucun endpoint `DELETE` n'est exposé. Une dépense ne doit jamais être supprimée
+physiquement ; l'annulation motivée et tracée est le seul mécanisme prévu par le MVP.
 
 ---
 

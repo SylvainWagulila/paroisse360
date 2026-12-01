@@ -25,6 +25,24 @@ class Expense extends Model
 
     public const PAYMENT_OTHER = 'other';
 
+    /**
+     * @var list<string>
+     */
+    public const PAYMENT_METHODS = [
+        self::PAYMENT_CASH,
+        self::PAYMENT_MOBILE_MONEY,
+        self::PAYMENT_BANK_TRANSFER,
+        self::PAYMENT_OTHER,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const STATUSES = [
+        self::STATUS_ACTIVE,
+        self::STATUS_CANCELLED,
+    ];
+
     protected $fillable = [
         'reference',
         'label',

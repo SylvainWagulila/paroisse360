@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 1 décembre 2026
-**Version du suivi :** 1.8
+**Version du suivi :** 1.9
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 7B — Frontend Flutter de gestion des contributions (`TESTED`) |
+| Phase actuelle | Phase 8A — Backend Laravel de gestion des dépenses (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, autres modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, autres modules métier `NOT_STARTED` |
 | Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED`, module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A tests API Laravel ; Phase 5B/6B/7B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Contributions) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; autres modules `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A tests API Laravel ; Phase 5B/6B/7B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Contributions) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 7B vérifié |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -36,6 +36,16 @@ Phase 7A a livré le backend complet du module Contributions :
 génération atomique de références, permissions, validation stricte des montants
 et devises, transactions DB, journalisation et annulation tracée sans suppression
 physique. Aucun fichier Flutter n'a été modifié.
+
+Phase 8A a livré le backend complet du module Dépenses :
+`GET/POST /api/v1/expenses`, `GET/PUT /api/v1/expenses/{id}` et
+`POST /api/v1/expenses/{id}/cancel`, avec pagination, recherche (référence,
+libellé, description, événement), filtres catégorie/événement/mode/devise/période/
+statut, génération atomique de références `EXP-YYYYMM-000001`, permissions
+`expenses.*`, validation stricte des montants et devises, transactions DB,
+journalisation (`expense.created/updated/cancelled`) et annulation tracée sans
+suppression physique. Aucun fichier Flutter n'a été modifié et aucun commit n'a
+été effectué.
 
 ---
 
@@ -59,14 +69,15 @@ physique. Aucun fichier Flutter n'a été modifié.
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 99 tests, 820 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A) |
-| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur tous les fichiers Phase 7A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
+| Tests backend | `TESTED` | 117 tests, 1091 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A) |
+| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur tous les fichiers Phase 8A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
 | Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
 | Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
 | Module Fidèles (`/api/v1/members`) | `TESTED` | Phase 5A — Liste paginée, recherche, filtres, CRUD, archivage, restauration, journalisation |
 | Module Événements (`/api/v1/events`) | `TESTED` | Phase 6A — Liste paginée, recherche, filtres statut/type/responsable/période, CRUD, annulation tracée |
 | Module Contributions (`/api/v1/contributions`) | `TESTED` | Phase 7A — Liste paginée, recherche, filtres, création, détails, modification, annulation motivée, traçabilité, intégrité financière |
-| Autres CRUD métier | `NOT_STARTED` | Dépenses, dashboard et rapports PDF hors périmètre Phase 7A |
+| Module Dépenses (`/api/v1/expenses`) | `TESTED` | Phase 8A — Liste paginée, recherche, filtres, création, détails, modification, annulation motivée, références `EXP-…`, traçabilité, intégrité financière |
+| Autres CRUD métier | `NOT_STARTED` | Dashboard et rapports PDF hors périmètre Phase 8A |
 
 ### Routes disponibles
 
@@ -91,6 +102,11 @@ POST /api/v1/contributions           (auth:sanctum + actif + contributions.creat
 GET  /api/v1/contributions/{contribution}        (auth:sanctum + actif + contributions.view) → 200 / 401 / 403 / 404
 PUT  /api/v1/contributions/{contribution}        (auth:sanctum + actif + contributions.update) → 200 / 401 / 403 / 404 / 409 / 422
 POST /api/v1/contributions/{contribution}/cancel (auth:sanctum + actif + contributions.cancel) → 200 / 401 / 403 / 404 / 409 / 422
+GET  /api/v1/expenses              (auth:sanctum + actif + expenses.view) → 200 / 401 / 403 / 422
+POST /api/v1/expenses              (auth:sanctum + actif + expenses.create) → 201 / 401 / 403 / 422
+GET  /api/v1/expenses/{expense}    (auth:sanctum + actif + expenses.view) → 200 / 401 / 403 / 404
+PUT  /api/v1/expenses/{expense}    (auth:sanctum + actif + expenses.update) → 200 / 401 / 403 / 404 / 409 / 422
+POST /api/v1/expenses/{expense}/cancel (auth:sanctum + actif + expenses.cancel) → 200 / 401 / 403 / 404 / 409 / 422
 ```
 
 ### Packages backend ajoutés
@@ -154,7 +170,7 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 | Tests Flutter | `TESTED` | 120 tests, 100 % réussis (Phase 3 + Phase 4B + Phase 5B) |
 | Build APK debug | `TESTED` | Validé en Phase 4B (`build\app\outputs\flutter-apk\app-debug.apk`) ; non régénéré en Phase 5B |
 | Exécution sur émulateur | `TESTED` | Validé en Phase 4B sur `SM S9210` (Android 9 API 28) ; parcours Phase 5B non encore testé sur émulateur |
-| Autres écrans métier | `NOT_STARTED` | Événements, contributions, dépenses, rapports PDF |
+| Autres écrans métier | `NOT_STARTED` | Dépenses, rapports PDF |
 
 ### Dépendances frontend installées
 
@@ -182,7 +198,7 @@ fonctionnel de bout en bout.
 | Fidèles | `TESTED` | `TESTED` (Phase 5A) | `TESTED` (Phase 5B) | `IMPLEMENTED` (câblage API réel, test émulateur à faire) | `TESTED` (20 tests API + tests unitaires/widgets Flutter) |
 | Événements | `TESTED` | `TESTED` (Phase 6A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (14 tests API `EventTest`) |
 | Contributions | `TESTED` | `TESTED` (Phase 7A) | `TESTED` (Phase 7B) | `IMPLEMENTED` (câblage `/api/v1/contributions`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 24 tests unitaires/widgets Flutter) |
-| Dépenses | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Dépenses | `TESTED` | `TESTED` (Phase 8A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (18 tests API `ExpenseTest`) |
 | Dashboard / statistiques | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Rapports financiers PDF | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 
@@ -202,7 +218,9 @@ métier complet.
 | Reconstruction + rollback + reconstruction sur base MySQL dédiée | Succès, base de vérification supprimée ensuite |
 | `php artisan test` | 81 tests, 557 assertions, tous réussis avant Phase 7A (dont 20 tests `MemberTest` et 14 tests `EventTest`) |
 | `php artisan test` (Phase 7A) | 99 tests, 820 assertions, tous réussis (dont 18 tests `ContributionTest`) |
-| `php vendor/bin/pint --test` (fichiers Phase 7A) | Réussi sur tous les fichiers créés/modifiés en Phase 7A ; des alertes de formatage préexistantes restent sur certains fichiers des phases Membres/Événements |
+| `php artisan test --filter=ExpenseTest` (Phase 8A) | 18 tests, 271 assertions, tous réussis |
+| `php artisan test` (Phase 8A) | 117 tests, 1091 assertions, tous réussis (aucune régression) |
+| `php vendor/bin/pint --test` (fichiers Phase 8A) | Réussi sur les 10 fichiers créés/modifiés ; des alertes de formatage préexistantes restent sur certains fichiers des phases Membres/Événements |
 | Collection Postman Contributions (`docs/postman/`) | 32 requêtes réparties en 6 dossiers ; fichiers JSON validés ; exécution bout en bout non lancée (seeder de démonstration non exécuté) |
 | `GET /api/v1/health` | 200, payload conforme |
 | Rate limiting (`/api/v1/health`) | 60 requêtes autorisées puis `429` ; cache fichier vérifié |
@@ -241,7 +259,9 @@ correctement.
 4. **Décisions métier ouvertes** : matrice exacte des permissions, groupes de
    fidèles, format des références et champs définitifs des fidèles restent à
    valider. Les fondations sont prévues pour être ajustées sans refonte.
-5. **Génération des références** : `member_number` (`MEM-000001`) et les références de contributions (`CON-YYYYMM-000001`) sont générées de façon atomique ; la référence des dépenses (`EXP-…`) sera implémentée avec le module Dépenses.
+5. **Génération des références** : `member_number` (`MEM-000001`), les références
+   de contributions (`CON-YYYYMM-000001`) et de dépenses (`EXP-YYYYMM-000001`)
+   sont générées de façon atomique ; validation officielle des formats restante.
 
 ---
 
@@ -261,12 +281,14 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
   (le SFD le dit obligatoire, `database.md` le déclare nullable).
 - Groupes/mouvements : retenus ou non, un ou plusieurs par membre.
 - Matrice exacte des permissions par rôle.
-- Formats définitifs des références (`MEM-…`, `CON-…`, `EXP-…`) : `MEM-000001`
-  et `CON-YYYYMM-000001` implémentés, validation officielle du format restante ;
-  `EXP-…` à implémenter avec le module Dépenses.
+- Formats définitifs des références (`MEM-…`, `CON-…`, `EXP-…`) : `MEM-000001`,
+  `CON-YYYYMM-000001` et `EXP-YYYYMM-000001` implémentés, validation officielle
+  des formats restante.
 - Catégories définitives de contributions et dépenses.
 - Niveau de détail du rapport PDF.
-- Justificatif de dépense : simple champ ou upload au MVP.
+- Justificatif de dépense : simple champ ou upload au MVP. Phase 8A : `receipt_path`
+  existe en base et est exposé en lecture seule, mais aucun upload ni écriture
+  n'est autorisé via l'API.
 - URL d'hébergement de l'API de démonstration.
 - Politique de mot de passe des comptes de démonstration.
 
@@ -274,10 +296,23 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 7B — Frontend Flutter de gestion des contributions : IMPLÉMENTÉE ET TESTÉE (`TESTED`, `flutter analyze --no-pub` sans erreur, 24 tests Contributions réussis).**
+**Phase 8A — Backend Laravel de gestion des dépenses : IMPLÉMENTÉE ET TESTÉE (`TESTED`, 18 tests `ExpenseTest` réussis, suite complète 117 tests réussis, Pint réussi). Validation explicite du propriétaire requise avant de déclarer la phase `COMPLETED` et avant de démarrer la Phase 8B.**
 
-Vérifications manuelles recommandées avant de passer à la Phase 8 :
-- Tester les parcours Phase 7B sur émulateur Android (`emulator-5554` / LDPlayer) connecté au backend Laravel local (liste, filtres, pagination, création, sélection fidèle/événement, modification, annulation motivée, `ParoisseSuccessScreen`).
+Vérifications manuelles recommandées avant validation :
+- Tester les endpoints `/api/v1/expenses` avec Postman une fois un compte de démonstration disponible (liste, filtres, pagination, création, détails, modification, annulation motivée, contrôle des permissions).
+- Valider le format définitif des références `EXP-YYYYMM-000001`.
+- Valider le comportement retenu pour `notes` (alias de `description`) et `receipt_path` (lecture seule, aucun upload).
+
+Notes Phase 8A :
+- Les dépenses annulées restent consultables et sont incluses par défaut dans la liste ; le filtre `status` permet de les isoler. Aucun total multi-devises n'est calculé par l'API.
+- Le champ `spent_at` est la référence canonique ; `expense_date` est accepté en entrée comme alias documentaire. Le champ `description` est le seul texte libre persisté ; `notes` est accepté comme alias d'entrée.
+- Aucun endpoint `DELETE` n'est exposé : l'annulation motivée et tracée est le seul mécanisme prévu.
+- `receipt_path` existe en base mais reste en lecture seule tant que la décision « simple champ ou upload » n'est pas tranchée.
+- Aucun endpoint `GET /api/v1/expense-categories` ou `GET /api/v1/currencies` n'est encore exposé ; les validations utilisent les données réelles de la base, et la Phase 8B devra soit utiliser des référentiels embarqués, soit attendre l'ouverture de ces endpoints.
+- La permission `expenses.view` du rôle `responsable_activites` donne actuellement accès à toutes les dépenses, alors que le SFD prévoit une portée limitée à ses événements. Le filtrage par périmètre d'événement reste une décision ouverte.
+
+Historique Phase 7B : frontend Contributions `TESTED` (24 tests), vérifications émulateur listées ci-dessous restant à exécuter lors d'une passe dédiée :
+- Parcours Phase 7B sur émulateur Android (`emulator-5554` / LDPlayer) connecté au backend Laravel local (liste, filtres, pagination, création, sélection fidèle/événement, modification, annulation motivée, `ParoisseSuccessScreen`).
 - Corriger lors d'une passe dédiée les 5 tests préexistants en échec dans `test/features/events/`.
 
 Notes Phase 7B :

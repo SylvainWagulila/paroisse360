@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ContributionController;
 use App\Http\Controllers\Api\V1\EventController;
+use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -104,4 +105,27 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
         ->whereNumber('contribution')
         ->middleware('permission:contributions.cancel')
         ->name('api.v1.contributions.cancel');
+
+    Route::get('/expenses', [ExpenseController::class, 'index'])
+        ->middleware('permission:expenses.view')
+        ->name('api.v1.expenses.index');
+
+    Route::post('/expenses', [ExpenseController::class, 'store'])
+        ->middleware('permission:expenses.create')
+        ->name('api.v1.expenses.store');
+
+    Route::get('/expenses/{expense}', [ExpenseController::class, 'show'])
+        ->whereNumber('expense')
+        ->middleware('permission:expenses.view')
+        ->name('api.v1.expenses.show');
+
+    Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])
+        ->whereNumber('expense')
+        ->middleware('permission:expenses.update')
+        ->name('api.v1.expenses.update');
+
+    Route::post('/expenses/{expense}/cancel', [ExpenseController::class, 'cancel'])
+        ->whereNumber('expense')
+        ->middleware('permission:expenses.cancel')
+        ->name('api.v1.expenses.cancel');
 });
