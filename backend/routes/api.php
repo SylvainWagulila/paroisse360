@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -56,4 +57,27 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
         ->whereNumber('member')
         ->middleware('permission:members.restore')
         ->name('api.v1.members.restore');
+
+    Route::get('/events', [EventController::class, 'index'])
+        ->middleware('permission:events.view')
+        ->name('api.v1.events.index');
+
+    Route::post('/events', [EventController::class, 'store'])
+        ->middleware('permission:events.create')
+        ->name('api.v1.events.store');
+
+    Route::get('/events/{event}', [EventController::class, 'show'])
+        ->whereNumber('event')
+        ->middleware('permission:events.view')
+        ->name('api.v1.events.show');
+
+    Route::put('/events/{event}', [EventController::class, 'update'])
+        ->whereNumber('event')
+        ->middleware('permission:events.update')
+        ->name('api.v1.events.update');
+
+    Route::post('/events/{event}/cancel', [EventController::class, 'cancel'])
+        ->whereNumber('event')
+        ->middleware('permission:events.cancel')
+        ->name('api.v1.events.cancel');
 });

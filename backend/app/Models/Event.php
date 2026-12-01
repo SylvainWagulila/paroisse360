@@ -22,6 +22,25 @@ class Event extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    /**
+     * @var list<string>
+     */
+    public const STATUSES = [
+        self::STATUS_PLANNED,
+        self::STATUS_IN_PROGRESS,
+        self::STATUS_FINISHED,
+        self::STATUS_CANCELLED,
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const NON_CANCELLED_STATUSES = [
+        self::STATUS_PLANNED,
+        self::STATUS_IN_PROGRESS,
+        self::STATUS_FINISHED,
+    ];
+
     protected $fillable = [
         'title',
         'description',

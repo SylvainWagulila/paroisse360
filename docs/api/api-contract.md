@@ -479,23 +479,26 @@ Permet de réactiver un fidèle précédemment archivé, sous réserve des permi
 
 ### 6.1 Liste des événements
 
-**GET** `/events`
+**GET** `/events` (Permission : `events.view`)
 
 Paramètres :
 
-- `search`
-- `status`
-- `type`
-- `start_date`
-- `end_date`
-- `page`
-- `per_page`
-- `sort_by`
-- `sort_order`
+| Paramètre | Description |
+|---|---|
+| `search` | Recherche par titre ou lieu |
+| `status` | Filtrer par statut (`planned`, `in_progress`, `finished`, `cancelled`) |
+| `type` | Filtrer par type d'événement |
+| `manager_id` | Filtrer par responsable (`users.id`) |
+| `start_date` | Date/heure minimale sur `starts_at` (borne incluse, début de journée UTC si date seule) |
+| `end_date` | Date/heure maximale sur `starts_at` (borne incluse, fin de journée UTC si date seule) |
+| `page` | Numéro de page |
+| `per_page` | Nombre de résultats par page (max 100, défaut 15) |
+| `sort_by` | Champ de tri autorisé (`starts_at`, `ends_at`, `title`, `status`, `type`, `created_at` — défaut `starts_at`) |
+| `sort_order` | `asc` ou `desc` (défaut `desc`) |
 
 ### 6.2 Création d'un événement
 
-**POST** `/events`
+**POST** `/events` (Permission : `events.create`)
 
 Requête :
 
@@ -504,29 +507,38 @@ Requête :
   "title": "Culte dominical",
   "description": "Culte principal de la paroisse.",
   "type": "worship",
-  "start_at": "2026-12-06T08:00:00Z",
-  "end_at": "2026-12-06T11:00:00Z",
+  "starts_at": "2026-12-06T08:00:00Z",
+  "ends_at": "2026-12-06T11:00:00Z",
   "location": "Église principale",
   "manager_id": 3,
   "status": "planned",
-  "budget": "100.00",
+  "collection_target": "100.00",
   "currency_code": "USD"
 }
 ```
 
-Le champ `budget` est facultatif.
+Règles :
+- `title` et `starts_at` sont obligatoires.
+- `ends_at`, lorsqu'il est renseigné, doit être strictement postérieur à `starts_at`.
+- `status` par défaut est `planned` ; les valeurs acceptées à la création et à la modification sont `planned`, `in_progress` et `finished`.
+- `collection_target` est facultatif (montant décimal strictement positif). Lorsqu'il est renseigné, une devise active doit être fournie via `target_currency_id` ou `currency_code`.
+- `manager_id`, lorsqu'il est renseigné, doit référencer un utilisateur actif.
 
 ### 6.3 Détails d'un événement
 
-**GET** `/events/{id}`
+**GET** `/events/{id}` (Permission : `events.view`)
+
+Retourne les informations détaillées de l'événement, incluant les données publiques du responsable (`manager`) et de la devise cible (`target_currency`).
 
 ### 6.4 Modification d'un événement
 
-**PUT** `/events/{id}`
+**PUT** `/events/{id}` (Permission : `events.update`)
+
+Permet de modifier partiellement les champs d'un événement non annulé (`planned`, `in_progress`, `finished`). Retourne `409 Conflict` si l'événement est annulé. Le passage à `cancelled` doit utiliser `POST /events/{id}/cancel`.
 
 ### 6.5 Annulation d'un événement
 
-**POST** `/events/{id}/cancel`
+**POST** `/events/{id}/cancel` (Permission : `events.cancel`)
 
 Requête :
 
@@ -536,7 +548,7 @@ Requête :
 }
 ```
 
-L'annulation doit être contrôlée par les permissions définies.
+Le champ `reason` est facultatif. L'annulation conserve l'événement et les opérations liées, et journalise l'action. Retourne `409 Conflict` si l'événement est déjà annulé.
 
 ---
 

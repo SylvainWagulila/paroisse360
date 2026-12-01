@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 1 décembre 2026
-**Version du suivi :** 1.5
+**Version du suivi :** 1.6
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 5B — Frontend Flutter de gestion des membres (`TESTED` unit/widget, intégration émulateur à vérifier) |
+| Phase actuelle | Phase 6A — Backend Laravel de gestion des événements (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, autres modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, autres modules métier `NOT_STARTED` |
 | Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED`, autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A tests API Laravel ; Phase 5B câblée sur `/api/v1/members`, validation bout en bout émulateur à exécuter) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` (tests unitaires/widgets) ; autres modules `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A et Phase 6A tests API Laravel ; Phase 5B câblée sur `/api/v1/members`, validation bout en bout émulateur à exécuter) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` (tests unitaires/widgets) ; Événements backend `TESTED`, Événements frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; non relancé après Phase 5B |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -52,12 +52,13 @@ provisoire et écran de vérification de session. Validé sur émulateur Android
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 67 tests, 418 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A) |
-| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi |
+| Tests backend | `TESTED` | 81 tests, 557 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A) |
+| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur les fichiers Phase 6A (des écarts mineurs préexistants restent sur les fichiers Membres Phase 5A) |
 | Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
 | Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
 | Module Fidèles (`/api/v1/members`) | `TESTED` | Phase 5A — Liste paginée, recherche, filtres, CRUD, archivage, restauration, journalisation |
-| Autres CRUD métier | `NOT_STARTED` | Hors périmètre de la Phase 5A |
+| Module Événements (`/api/v1/events`) | `TESTED` | Phase 6A — Liste paginée, recherche, filtres statut/type/responsable/période, CRUD, annulation tracée |
+| Autres CRUD métier | `NOT_STARTED` | Contributions, dépenses, dashboard et rapports PDF hors périmètre Phase 6A |
 
 ### Routes disponibles
 
@@ -72,6 +73,11 @@ GET  /api/v1/members/{member}        (auth:sanctum + actif + members.view) → 2
 PUT  /api/v1/members/{member}        (auth:sanctum + actif + members.update) → 200 / 401 / 403 / 404 / 422
 POST /api/v1/members/{member}/archive (auth:sanctum + actif + members.archive) → 200 / 401 / 403 / 404 / 409 / 422
 POST /api/v1/members/{member}/restore (auth:sanctum + actif + members.restore) → 200 / 401 / 403 / 404 / 409
+GET  /api/v1/events                  (auth:sanctum + actif + events.view) → 200 / 401 / 403 / 422
+POST /api/v1/events                  (auth:sanctum + actif + events.create) → 201 / 401 / 403 / 422
+GET  /api/v1/events/{event}          (auth:sanctum + actif + events.view) → 200 / 401 / 403 / 404
+PUT  /api/v1/events/{event}          (auth:sanctum + actif + events.update) → 200 / 401 / 403 / 404 / 409 / 422
+POST /api/v1/events/{event}/cancel   (auth:sanctum + actif + events.cancel) → 200 / 401 / 403 / 404 / 409 / 422
 ```
 
 ### Packages backend ajoutés
@@ -161,7 +167,7 @@ fonctionnel de bout en bout.
 |---|---|---|---|---|---|
 | Authentification / utilisateurs | `TESTED` | `TESTED` | `TESTED` (Phase 4B) | `TESTED` (Phase 4A/4B) | `TESTED` |
 | Fidèles | `TESTED` | `TESTED` (Phase 5A) | `TESTED` (Phase 5B) | `IMPLEMENTED` (câblage API réel, test émulateur à faire) | `TESTED` (20 tests API + tests unitaires/widgets Flutter) |
-| Événements | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Événements | `TESTED` | `TESTED` (Phase 6A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (14 tests API `EventTest`) |
 | Contributions | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Dépenses | `TESTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 | Dashboard / statistiques | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
@@ -181,8 +187,8 @@ métier complet.
 | `php artisan migrate:status` | 17 migrations au statut `Ran` |
 | `php artisan db:seed --force` (deux exécutions) | Succès, aucun doublon |
 | Reconstruction + rollback + reconstruction sur base MySQL dédiée | Succès, base de vérification supprimée ensuite |
-| `php artisan test` | 67 tests, 418 assertions, tous réussis (dont 20 tests `MemberTest`) |
-| `php vendor/bin/pint --test` | Réussi |
+| `php artisan test` | 81 tests, 557 assertions, tous réussis (dont 20 tests `MemberTest` et 14 tests `EventTest`) |
+| `php vendor/bin/pint --test` (fichiers Phase 6A) | Réussi sur tous les fichiers créés/modifiés en Phase 6A (7 fichiers Membres Phase 5A ont des alertes de formatage préexistantes) |
 | `GET /api/v1/health` | 200, payload conforme |
 | Rate limiting (`/api/v1/health`) | 60 requêtes autorisées puis `429` ; cache fichier vérifié |
 | Rate limiting login (`/api/v1/auth/login`) | 5 tentatives par minute puis `429` (vérifié par tests) |
@@ -252,10 +258,10 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 5B — Frontend Flutter de gestion des membres : IMPLÉMENTÉE ET TESTÉE EN TESTS AUTOMATISÉS (`TESTED`, 120 tests Flutter + `flutter analyze` sans erreur).**
+**Phase 6A — Backend Laravel de gestion des événements : IMPLÉMENTÉE ET TESTÉE (`TESTED`, 81 tests backend réussis dont 14 tests `EventTest`, Pint conforme sur les fichiers Phase 6A).**
 
-Vérification complémentaire recommandée avant la phase suivante : valider le parcours Phase 5B sur émulateur Android face au backend Laravel local (liste, pagination, recherche, création, modification, archivage/restauration).
+Vérification complémentaire recommandée : valider également les parcours Phase 5B (Membres) et préparer la **Phase 6B — Frontend Flutter de gestion des événements** après revue et validation explicite de la Phase 6A.
 
 Limitation connue Phase 5B : le backend supporte un filtre `group_id`, non exposé dans le panneau de filtres mobile car aucun endpoint de liste des groupes n'est encore disponible dans l'API.
 
-Prochaine phase métier : **Phase 6 — Module Événements** (Backend API puis Frontend Flutter), ou prochain module selon le plan de développement.
+Note Phase 6A : la création/modification d'un événement avec `collection_target` accepte `currency_code` ou `target_currency_id` ; aucun endpoint `GET /api/v1/currencies` ou `GET /api/v1/users` n'est encore exposé avant les phases correspondantes.
