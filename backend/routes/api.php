@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ContributionController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MemberController;
@@ -80,4 +81,27 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
         ->whereNumber('event')
         ->middleware('permission:events.cancel')
         ->name('api.v1.events.cancel');
+
+    Route::get('/contributions', [ContributionController::class, 'index'])
+        ->middleware('permission:contributions.view')
+        ->name('api.v1.contributions.index');
+
+    Route::post('/contributions', [ContributionController::class, 'store'])
+        ->middleware('permission:contributions.create')
+        ->name('api.v1.contributions.store');
+
+    Route::get('/contributions/{contribution}', [ContributionController::class, 'show'])
+        ->whereNumber('contribution')
+        ->middleware('permission:contributions.view')
+        ->name('api.v1.contributions.show');
+
+    Route::put('/contributions/{contribution}', [ContributionController::class, 'update'])
+        ->whereNumber('contribution')
+        ->middleware('permission:contributions.update')
+        ->name('api.v1.contributions.update');
+
+    Route::post('/contributions/{contribution}/cancel', [ContributionController::class, 'cancel'])
+        ->whereNumber('contribution')
+        ->middleware('permission:contributions.cancel')
+        ->name('api.v1.contributions.cancel');
 });

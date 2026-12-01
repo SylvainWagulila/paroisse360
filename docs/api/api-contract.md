@@ -564,29 +564,37 @@ Les contributions comprennent notamment :
 
 Aucun paiement Mobile Money n'est exécuté par l'application. Le moyen de paiement est uniquement enregistré.
 
+Un montant est toujours associé à une seule devise. Aucune conversion monétaire n'est effectuée par l'API, et aucun total multi-devises n'est calculé par les endpoints de contributions.
+
 ### 7.1 Liste des contributions
 
-**GET** `/contributions`
+**GET** `/contributions` (Permission : `contributions.view`)
 
 Paramètres :
 
 | Paramètre | Description |
 |---|---|
-| `search` | Référence ou nom du fidèle |
-| `category_id` | Catégorie |
-| `member_id` | Fidèle concerné |
-| `event_id` | Événement associé |
-| `payment_method` | Moyen de paiement |
-| `start_date` | Date de début |
-| `end_date` | Date de fin |
-| `currency_code` | Devise |
-| `status` | Statut |
-| `page` | Page |
-| `per_page` | Résultats par page |
+| `search` | Référence, numéro de membre, nom, postnom ou prénom du fidèle |
+| `category_id` | Identifiant de la catégorie |
+| `member_id` | Identifiant du fidèle concerné |
+| `event_id` | Identifiant de l'événement associé |
+| `payment_method` | `cash`, `mobile_money`, `bank_transfer` ou `other` |
+| `start_date` | Date de début (incluse), comparée à `contributed_at` |
+| `end_date` | Date de fin (incluse), comparée à `contributed_at` |
+| `currency_code` | Code ISO de la devise, par exemple `USD` ou `CDF` |
+| `status` | `active` ou `cancelled` |
+| `page` | Numéro de page |
+| `per_page` | Résultats par page (max 100, défaut 15) |
+| `sort_by` | `contributed_at` (défaut), `amount`, `reference`, `status` ou `created_at` |
+| `sort_order` | `asc` ou `desc` (défaut `desc`) |
+
+Les contributions annulées sont incluses par défaut afin de conserver la visibilité de l'historique. Utiliser `status=cancelled` pour les isoler ou `status=active` pour ne retourner que les contributions courantes.
+
+Réponse paginée standard : `data` contient la collection et `meta` contient `current_page`, `per_page`, `total` et `last_page`.
 
 ### 7.2 Création d'une contribution
 
-**POST** `/contributions`
+**POST** `/contributions` (Permission : `contributions.create`)
 
 Requête :
 
@@ -603,28 +611,103 @@ Requête :
 }
 ```
 
-Pour une contribution anonyme, `member_id` peut être `null`.
+Règles de validation :
 
-Le backend doit automatiquement :
-- Générer une référence unique.
-- Identifier l'utilisateur qui enregistre la contribution.
-- Définir le statut initial.
-- Vérifier la devise et la catégorie.
-- Enregistrer les données de manière cohérente.
+| Champ | Règle |
+|---|---|
+| `member_id` | Facultatif ; identifiant d'un fidèle existant ; `null` pour une contribution anonyme |
+| `category_id` | Obligatoire ; catégorie existante et active |
+| `event_id` | Facultatif ; événement existant et non annulé |
+| `amount` | Obligatoire ; strictement positif ; au maximum 2 décimales ; valeur maximale `9999999999999.99` (`DECIMAL(15,2)`) |
+| `currency_code` | Devise active, code de 3 caractères ; ou `currency_id` |
+| `currency_id` | Variante acceptée à la place de `currency_code` ; si les deux sont fournis, ils doivent désigner la même devise |
+| `contribution_date` | Facultatif ; date ISO 8601 ; valeur par défaut : date et heure courantes |
+| `contributed_at` | Alias canonique de `contribution_date` ; si les deux sont fournis, ils doivent désigner la même date |
+| `payment_method` | Obligatoire ; `cash`, `mobile_money`, `bank_transfer` ou `other` |
+| `notes` | Facultatif ; 5000 caractères maximum |
+
+Les champs `reference`, `status`, `recorded_by`, `cancelled_at`, `cancelled_by` et `cancellation_reason` sont gérés exclusivement par le backend. Toute tentative de les fournir retourne `422`.
+
+Le backend :
+- Génère une référence unique au format `CON-YYYYMM-000001`.
+- Fixe `recorded_by` à partir de l'utilisateur authentifié.
+- Définit le statut initial `active`.
+- Vérifie l'existence et l'activité de la catégorie et de la devise.
+- Enregistre la contribution dans une transaction et journalise l'action `contribution.created`.
+
+Réponse : `201 Created` avec la contribution créée.
 
 ### 7.3 Détails d'une contribution
 
-**GET** `/contributions/{id}`
+**GET** `/contributions/{id}` (Permission : `contributions.view`)
+
+Retourne la contribution avec les données publiques du fidèle (`member`), de la catégorie (`category`), de l'événement (`event`), de la devise (`currency`), de l'enregistreur (`recorded_by_user`) et de l'auteur de l'annulation (`cancelled_by_user`). Aucune donnée sensible du compte utilisateur (mot de passe, email, téléphone) n'est exposée.
+
+Exemple de ressource :
+
+```json
+{
+  "id": 42,
+  "reference": "CON-202611-000042",
+  "member_id": 12,
+  "member": {
+    "id": 12,
+    "member_number": "MEM-000012",
+    "full_name": "Mugabo Kambale Jean",
+    "status": "active"
+  },
+  "category_id": 1,
+  "category": {
+    "id": 1,
+    "name": "Dîme",
+    "slug": "tithe"
+  },
+  "event_id": null,
+  "event": null,
+  "currency_id": 1,
+  "currency": {
+    "id": 1,
+    "code": "USD",
+    "name": "Dollar américain",
+    "symbol": "$"
+  },
+  "amount": "50.00",
+  "contributed_at": "2026-11-28T00:00:00+00:00",
+  "payment_method": "cash",
+  "notes": "Contribution dominicale",
+  "recorded_by": 3,
+  "recorded_by_user": {
+    "id": 3,
+    "name": "Trésorier"
+  },
+  "status": "active",
+  "cancelled_at": null,
+  "cancelled_by": null,
+  "cancelled_by_user": null,
+  "cancellation_reason": null,
+  "created_at": "2026-11-28T10:30:00+00:00",
+  "updated_at": "2026-11-28T10:30:00+00:00"
+}
+```
+
+Remarque de nommage : la base de données et l'API exposent `contributed_at`. Le champ documenté historiquement `contribution_date` reste accepté en entrée comme alias.
 
 ### 7.4 Modification d'une contribution
 
-**PUT** `/contributions/{id}`
+**PUT** `/contributions/{id}` (Permission : `contributions.update`)
 
-La modification doit respecter les permissions et les règles de traçabilité financière.
+Permet de modifier partiellement les champs suivants : `member_id`, `category_id`, `event_id`, `amount`, `currency_code` ou `currency_id`, `contributed_at` ou `contribution_date`, `payment_method`, `notes`.
+
+Règles :
+- Une contribution annulée ne peut pas être modifiée : retourne `409 Conflict`.
+- `reference`, `status`, `recorded_by` et les champs d'annulation ne sont pas modifiables via cet endpoint : retourne `422` s'ils sont fournis.
+- Le changement de statut passe exclusivement par l'endpoint d'annulation.
+- Les valeurs modifiées sont validées avec les mêmes règles que la création.
+- Les changements sont journalisés dans `activity_logs` avec les valeurs avant/après (`contribution.updated`).
 
 ### 7.5 Annulation d'une contribution
 
-**POST** `/contributions/{id}/cancel`
+**POST** `/contributions/{id}/cancel` (Permission : `contributions.cancel`)
 
 Requête :
 
@@ -634,7 +717,18 @@ Requête :
 }
 ```
 
-Une contribution annulée reste conservée dans la base de données pour assurer la traçabilité.
+`reason` est obligatoire (500 caractères maximum). L'annulation :
+- Passe la contribution au statut `cancelled`.
+- Renseigne `cancelled_at`, `cancelled_by` et `cancellation_reason`.
+- Ne supprime jamais physiquement la contribution.
+- Retourne `409 Conflict` si la contribution est déjà annulée.
+- Journalise l'action `contribution.cancelled`.
+
+Les contributions annulées sont exclues des futurs totaux courants et rapports, tout en restant consultables dans l'historique.
+
+### 7.6 Suppression
+
+Aucun endpoint `DELETE` n'est exposé. Une contribution ne doit jamais être supprimée physiquement ; l'annulation tracée est le seul mécanisme prévu par le MVP.
 
 ---
 

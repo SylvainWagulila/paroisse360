@@ -1,0 +1,1080 @@
+{
+  "info": {
+    "name": "Paroisse360 - Contributions (Phase 7A)",
+    "description": "Collection de test du backend Contributions Paroisse360.\n\nPrérequis :\n1. Démarrer Laravel : php artisan serve\n2. Créer les comptes de démonstration : voir docs/postman/README.md\n3. Importer l'environnement docs/postman/Paroisse360-Contributions.postman_environment.json\n4. Renseigner la variable password avec le mot de passe utilisé pour DEMO_SEED_PASSWORD\n\nOrdre recommandé : lancer la collection complète dans le Collection Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00 - Authentification",
+      "item": [
+        {
+          "name": "Login - Tresorier",
+          "auth": {
+            "type": "noauth"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion reussie (200)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Token present', () => pm.expect(body.data.token).to.be.a('string').and.not.empty);",
+                  "pm.environment.set('token', body.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Me - Tresorier",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Profil recupere (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('Utilisateur authentifie', () => pm.expect(pm.response.json().data.email).to.eql(pm.environment.get('email')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Login - Secretaire",
+          "auth": {
+            "type": "noauth"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion secretaire (200)', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('secretaireToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{secretaireEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login - Responsable activites",
+          "auth": {
+            "type": "noauth"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion responsable (200)', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('responsableToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{responsableEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - Preparation des identifiants",
+      "item": [
+        {
+          "name": "Trouver un fidele actif",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Liste des fideles (200)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Au moins un fidele actif', () => pm.expect(body.data.length).to.be.above(0));",
+                  "if (body.data.length > 0) { pm.environment.set('memberId', String(body.data[0].id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/members?status=active&per_page=1&sort_by=last_name&sort_order=asc"
+          }
+        },
+        {
+          "name": "Trouver un evenement planifie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Liste des evenements (200)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body.data.length > 0) { pm.environment.set('eventId', String(body.data[0].id)); }",
+                  "pm.test('Au moins un evenement planifie ou en cours', () => pm.expect(body.data.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events?status=planned&per_page=1&sort_by=starts_at&sort_order=asc"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Parcours nominal",
+      "item": [
+        {
+          "name": "Creer contribution standard (USD)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Creation (201)', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Statut initial active', () => pm.expect(body.data.status).to.eql('active'));",
+                  "pm.test('Montant conserve', () => pm.expect(body.data.amount).to.eql('50.00'));",
+                  "pm.test('Reference generee', () => pm.expect(body.data.reference).to.match(/^CON-\\d{6}-\\d{6}$/));",
+                  "pm.environment.set('contributionId', String(body.data.id));",
+                  "pm.environment.set('reference', body.data.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"member_id\": {{memberId}},\n  \"category_id\": 1,\n  \"event_id\": {{eventId}},\n  \"amount\": \"50.00\",\n  \"currency_code\": \"USD\",\n  \"contribution_date\": \"2026-12-01\",\n  \"payment_method\": \"cash\",\n  \"notes\": \"Contribution creee depuis Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Creer contribution anonyme (CDF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Creation anonyme (201)', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Aucun fidele associe', () => pm.expect(body.data.member_id).to.eql(null));",
+                  "pm.test('Devise CDF', () => pm.expect(body.data.currency.code).to.eql('CDF'));",
+                  "pm.environment.set('contributionId2', String(body.data.id));",
+                  "pm.environment.set('reference2', body.data.reference);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 2,\n  \"amount\": \"250000.00\",\n  \"currency_code\": \"CDF\",\n  \"contribution_date\": \"2026-12-02\",\n  \"payment_method\": \"mobile_money\",\n  \"notes\": \"Contribution anonyme Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Lister toutes les contributions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Liste (200)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Pagination presente', () => pm.expect(body.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page'));",
+                  "pm.test('Au moins deux contributions', () => pm.expect(body.meta.total).to.be.at.least(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/contributions?per_page=15&page=1&sort_by=contributed_at&sort_order=desc"
+          }
+        },
+        {
+          "name": "Lister avec filtres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Liste filtree (200)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Contribution creee retrouvee', () => pm.expect(body.meta.total).to.be.at.least(1));",
+                  "pm.test('Reference attendue en tete', () => pm.expect(body.data[0].reference).to.eql(pm.environment.get('reference')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/contributions?search={{reference}}&category_id=1&member_id={{memberId}}&event_id={{eventId}}&payment_method=cash&start_date=2026-12-01&end_date=2026-12-31&currency_code=USD&status=active&sort_by=amount&sort_order=asc"
+          }
+        },
+        {
+          "name": "Details contribution",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Details (200)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Reference conforme', () => pm.expect(body.data.reference).to.eql(pm.environment.get('reference')));",
+                  "pm.test('Relations exposees', () => { pm.expect(body.data.category).to.be.an('object'); pm.expect(body.data.currency).to.be.an('object'); });",
+                  "pm.test('Aucune donnee sensible du membre', () => { pm.expect(body.data.member).to.not.have.property('email'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/contributions/{{contributionId}}"
+          }
+        },
+        {
+          "name": "Modifier contribution",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Modification (200)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Montant mis a jour', () => pm.expect(body.data.amount).to.eql('75.50'));",
+                  "pm.test('Categorie mise a jour', () => pm.expect(body.data.category_id).to.eql(4));",
+                  "pm.test('Mode mis a jour', () => pm.expect(body.data.payment_method).to.eql('bank_transfer'));",
+                  "pm.test('Reference inchangee', () => pm.expect(body.data.reference).to.eql(pm.environment.get('reference')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"75.50\",\n  \"category_id\": 4,\n  \"payment_method\": \"bank_transfer\",\n  \"notes\": \"Contribution corrigee depuis Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions/{{contributionId}}"
+          }
+        },
+        {
+          "name": "Annuler contribution anonyme",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Annulation (200)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Statut cancelled', () => pm.expect(body.data.status).to.eql('cancelled'));",
+                  "pm.test('Motif conserve', () => pm.expect(body.data.cancellation_reason).to.eql(\"Test d'annulation depuis Postman\"));",
+                  "pm.test('Auteur et date renseignes', () => { pm.expect(body.data.cancelled_by).to.be.a('number'); pm.expect(body.data.cancelled_at).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Test d'annulation depuis Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions/{{contributionId2}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Erreurs de validation (422)",
+      "item": [
+        {
+          "name": "Creation sans champs obligatoires",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Validation (422)', () => pm.response.to.have.status(422));",
+                  "const body = pm.response.json();",
+                  "pm.test('Code VALIDATION_ERROR', () => pm.expect(body.code).to.eql('VALIDATION_ERROR'));",
+                  "pm.test('Erreurs attendues', () => { pm.expect(body.errors).to.have.all.keys('category_id', 'amount', 'currency_code', 'payment_method'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Montant zero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Montant nul refuse (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur amount', () => pm.expect(pm.response.json().errors).to.have.property('amount'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"amount\": \"0.00\",\n  \"currency_code\": \"USD\",\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Montant negatif",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Montant negatif refuse (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur amount', () => pm.expect(pm.response.json().errors).to.have.property('amount'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"amount\": \"-10.00\",\n  \"currency_code\": \"USD\",\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Montant avec 3 decimales",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Precision refusee (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur amount', () => pm.expect(pm.response.json().errors).to.have.property('amount'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"amount\": \"10.999\",\n  \"currency_code\": \"USD\",\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Categorie inexistante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Categorie invalide (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur category_id', () => pm.expect(pm.response.json().errors).to.have.property('category_id'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 999999,\n  \"amount\": \"10.00\",\n  \"currency_code\": \"USD\",\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Devise inexistante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Devise invalide (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur currency_code', () => pm.expect(pm.response.json().errors).to.have.property('currency_code'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"amount\": \"10.00\",\n  \"currency_code\": \"XXX\",\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Fidele inexistant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Fidele invalide (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur member_id', () => pm.expect(pm.response.json().errors).to.have.property('member_id'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"member_id\": 999999,\n  \"category_id\": 1,\n  \"amount\": \"10.00\",\n  \"currency_code\": \"USD\",\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Evenement inexistant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Evenement invalide (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur event_id', () => pm.expect(pm.response.json().errors).to.have.property('event_id'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"amount\": \"10.00\",\n  \"currency_code\": \"USD\",\n  \"payment_method\": \"cash\",\n  \"event_id\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Champs systeme interdits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Champs reserves refuses (422)', () => pm.response.to.have.status(422));",
+                  "const errors = pm.response.json().errors;",
+                  "pm.test('Erreurs de champs reserves', () => { pm.expect(errors).to.have.property('reference'); pm.expect(errors).to.have.property('status'); pm.expect(errors).to.have.property('recorded_by'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"amount\": \"10.00\",\n  \"currency_code\": \"USD\",\n  \"payment_method\": \"cash\",\n  \"reference\": \"CON-FORCED\",\n  \"status\": \"cancelled\",\n  \"recorded_by\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Devises incoherentes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Devises incoherentes (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur currency_code', () => pm.expect(pm.response.json().errors).to.have.property('currency_code'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"amount\": \"10.00\",\n  \"currency_id\": 1,\n  \"currency_code\": \"CDF\",\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Evenement annule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Evenement annule refuse (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Erreur sur event_id', () => pm.expect(pm.response.json().errors).to.have.property('event_id'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"amount\": \"10.00\",\n  \"currency_code\": \"USD\",\n  \"payment_method\": \"cash\",\n  \"event_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Conflits et introuvables",
+      "item": [
+        {
+          "name": "Details contribution inexistante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Ressource introuvable (404)', () => pm.response.to.have.status(404));",
+                  "pm.test('Code NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/contributions/999999"
+          }
+        },
+        {
+          "name": "Modifier une contribution annulee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Conflit (409)', () => pm.response.to.have.status(409));",
+                  "pm.test('Code CONFLICT', () => pm.expect(pm.response.json().code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"10.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions/{{contributionId2}}"
+          }
+        },
+        {
+          "name": "Annuler une contribution deja annulee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Conflit (409)', () => pm.response.to.have.status(409));",
+                  "pm.test('Code CONFLICT', () => pm.expect(pm.response.json().code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Deuxieme annulation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions/{{contributionId2}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Securite",
+      "item": [
+        {
+          "name": "Sans token - liste interdite",
+          "auth": {
+            "type": "noauth"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non authentifie (401)', () => pm.response.to.have.status(401));",
+                  "pm.test('Code UNAUTHENTICATED', () => pm.expect(pm.response.json().code).to.eql('UNAUTHENTICATED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Secretaire - liste interdite",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{secretaireToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Permission insuffisante (403)', () => pm.response.to.have.status(403));",
+                  "pm.test('Code FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Secretaire - creation interdite",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{secretaireToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Permission insuffisante (403)', () => pm.response.to.have.status(403));",
+                  "pm.test('Code FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        },
+        {
+          "name": "Responsable - liste autorisee",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{responsableToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consultation autorisee (200)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/contributions?per_page=5"
+          }
+        },
+        {
+          "name": "Responsable - creation interdite",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{responsableToken}}",
+                "type": "string"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Creation interdite (403)', () => pm.response.to.have.status(403));",
+                  "pm.test('Code FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/contributions"
+          }
+        }
+      ]
+    }
+  ]
+}
