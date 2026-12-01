@@ -150,13 +150,24 @@ class DashboardPage extends ConsumerWidget {
                         const SizedBox(height: AppDimensions.space2XL),
                         const _SessionVerifiedCard(),
                         const SizedBox(height: AppDimensions.space2XL),
-                        // ── Accès rapide module Membres ──────────────────
+                        // ── Accès rapide modules métier ────────────────────
                         if (user.hasPermission('members.view'))
                           _ModuleAccessCard(
                             icon: Icons.people_alt_outlined,
                             title: 'Fidèles',
                             subtitle: 'Gérer les membres de la paroisse',
                             onTap: () => context.go(AppRoutes.members),
+                          ),
+                        if (user.hasPermission('members.view') &&
+                            user.hasPermission('events.view'))
+                          const SizedBox(height: AppDimensions.spaceMD),
+                        if (user.hasPermission('events.view'))
+                          _ModuleAccessCard(
+                            icon: Icons.event_available_outlined,
+                            title: 'Événements',
+                            subtitle:
+                                'Planifier et suivre les activités paroissiales',
+                            onTap: () => context.go(AppRoutes.events),
                           ),
                         const SizedBox(height: AppDimensions.space2XL),
                         _LogoutButton(

@@ -8,11 +8,15 @@ import '../../features/auth/presentation/pages/session_check_page.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/state/auth_state.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../../features/events/presentation/pages/event_detail_page.dart';
+import '../../features/events/presentation/pages/event_form_pages.dart';
+import '../../features/events/presentation/pages/event_list_page.dart';
 import '../../features/members/presentation/pages/member_detail_page.dart';
 import '../../features/members/presentation/pages/member_form_pages.dart';
 import '../../features/members/presentation/pages/member_list_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/splash/presentation/providers/splash_providers.dart';
+import '../../shared/widgets/paroisse_success_screen.dart';
 import 'auth_redirect.dart';
 
 /// Router central de l'application, sensible à l'état d'authentification.
@@ -106,6 +110,81 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             return _fadePage(state, const _NotFoundPage());
           }
           return _fadePage(state, MemberEditPage(memberId: id));
+        },
+      ),
+      // ── Écran de succès réutilisable ──────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.success,
+        name: 'success',
+        pageBuilder: (context, state) {
+          final args = state.extra is ParoisseSuccessArgs
+              ? state.extra! as ParoisseSuccessArgs
+              : null;
+          if (args == null) {
+            return _fadePage(
+              state,
+              ParoisseSuccessScreen(
+                title: 'Opération réussie',
+                message: 'L\'opération a été effectuée avec succès.',
+                primaryActionLabel: 'Retour au tableau de bord',
+                onPrimaryAction: () => context.go(AppRoutes.dashboard),
+              ),
+            );
+          }
+          return _fadePage(
+            state,
+            ParoisseSuccessScreen(
+              title: args.title,
+              message: args.message,
+              icon: args.icon,
+              accentColor: args.accentColor,
+              animate: args.animate,
+              details: args.details,
+              primaryActionLabel: args.primaryActionLabel,
+              primaryActionIcon: args.primaryActionIcon,
+              onPrimaryAction: () => args.onPrimaryAction(context),
+              secondaryActionLabel: args.secondaryActionLabel,
+              secondaryActionIcon: args.secondaryActionIcon,
+              onSecondaryAction: args.onSecondaryAction != null
+                  ? () => args.onSecondaryAction!(context)
+                  : null,
+            ),
+          );
+        },
+      ),
+      // ── Module Événements ─────────────────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.events,
+        name: 'events',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const EventListPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.eventCreate,
+        name: 'eventCreate',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const EventCreatePage()),
+      ),
+      GoRoute(
+        path: '/events/:id',
+        name: 'eventDetail',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, EventDetailPage(eventId: id));
+        },
+      ),
+      GoRoute(
+        path: '/events/:id/edit',
+        name: 'eventEdit',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, EventEditPage(eventId: id));
         },
       ),
     ],
