@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\ContributionController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\ExpenseController;
+use App\Http\Controllers\Api\V1\FinancialReportController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -145,4 +146,8 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
         ->whereNumber('expense')
         ->middleware('permission:expenses.cancel')
         ->name('api.v1.expenses.cancel');
+
+    Route::get('/reports/financial/pdf', [FinancialReportController::class, 'download'])
+        ->middleware('permission:reports.financial.export')
+        ->name('api.v1.reports.financial.pdf');
 });

@@ -1298,60 +1298,116 @@ Les objets complets respectent le format de `EventResource` décrit à la sectio
 
 ## 11. Rapports financiers PDF
 
-Le rapport financier permet de consulter et d'exporter les recettes et dépenses de la paroisse sur une période donnée.
+Le MVP expose un seul type de rapport : le **rapport financier de période**. Il est calculé exclusivement côté backend à partir des données persistées, afin de garantir la cohérence avec le Dashboard et les modules Contributions/Dépenses.
 
-### 11.1 Génération d'un rapport PDF
+### 11.1 Téléchargement d'un rapport PDF
 
 **GET** `/reports/financial/pdf`
 
-Paramètres obligatoires ou conditionnels :
+Authentification : `Authorization: Bearer {token}`  
+Permission : `reports.financial.export`
 
-| Paramètre | Description |
-|---|---|
-| `start_date` | Date de début |
-| `end_date` | Date de fin |
-| `currency_code` | Devise du rapport |
-| `include_details` | Inclure ou non les opérations détaillées |
+Un utilisateur qui possède seulement `reports.financial.view` ne peut pas télécharger le PDF : la génération d'un document exportable exige `reports.financial.export`.
+
+Paramètres :
+
+| Paramètre | Type | Obligatoire | Règles |
+|---|---|---|---|
+| `start_date` | date `Y-m-d` | oui | Borne incluse, interprétée au début de journée UTC |
+| `end_date` | date `Y-m-d` | oui | Postérieure ou égale à `start_date`, interprétée à la fin de journée UTC, période maximale de 366 jours |
+| `currency_code` | chaîne de 3 caractères | non | Doit exister dans `currencies` ; insensible à la casse (normalisée en majuscules) |
+| `include_details` | booléen | non | `true`/`1` ou `false`/`0` ; défaut `false` |
 
 Exemple :
 
 ```text
-GET /reports/financial/pdf?start_date=2026-11-01&end_date=2026-11-30&currency_code=USD&include_details=true
+GET /api/v1/reports/financial/pdf?start_date=2026-11-01&end_date=2026-11-30&currency_code=USD&include_details=true
 ```
 
-La réponse doit être un fichier PDF.
-
-Headers attendus :
+Réponse en cas de succès : flux binaire PDF.
 
 ```http
 Content-Type: application/pdf
-Content-Disposition: attachment; filename="rapport-financier.pdf"
+Content-Disposition: attachment; filename="rapport-financier_2026-11-01_2026-11-30_USD.pdf"
+Content-Length: 42322
+Cache-Control: no-store, no-cache, must-revalidate, private
+X-Content-Type-Options: nosniff
 ```
 
-### 11.2 Contenu minimal du rapport
+Le nom du fichier suit le format :
 
-Le PDF doit contenir :
-- Nom et identité de la paroisse.
-- Titre du rapport.
-- Période concernée.
-- Date et utilisateur ayant généré le rapport.
-- Total des contributions.
-- Répartition des contributions par catégorie.
-- Total des dépenses.
-- Répartition des dépenses par catégorie.
-- Solde de la période.
-- Devise utilisée.
-- Détails des opérations si demandés.
+```text
+rapport-financier_{start_date}_{end_date}[_{CODE_DEVISE}].pdf
+```
 
-### 11.3 Règles de calcul
+Le suffixe de devise est présent uniquement lorsque `currency_code` est fourni.
 
-- Les transactions annulées sont exclues des totaux actifs.
-- Les devises ne doivent jamais être mélangées.
-- Le solde correspond aux contributions moins les dépenses sur la période.
-- La période doit être valide.
-- Seuls les utilisateurs autorisés peuvent générer le rapport.
+### 11.2 Contenu du rapport
 
-Le PDF doit être généré côté backend afin de garantir la cohérence des données.
+Le PDF contient :
+
+- Le nom de la paroisse et, lorsqu'ils sont renseignés dans `parish_settings`, son adresse, son téléphone et son email.
+- Le titre « Rapport financier », la période couverte, la date et l'heure de génération (UTC) ainsi que l'utilisateur ayant généré le document.
+- Pour chaque devise concernée :
+  - le total des recettes et le nombre d'opérations actives ;
+  - la répartition des recettes par catégorie (nombre d'opérations et montant) ;
+  - le total des dépenses et le nombre d'opérations actives ;
+  - la répartition des dépenses par catégorie ;
+  - le solde de la période (`recettes - dépenses`) ;
+  - si `include_details=true`, le détail chronologique des contributions et des dépenses actives.
+- Un pied de page indiquant la page courante et le nombre total de pages.
+
+Les totaux sont présentés avec deux décimales, suivis du code ISO de la devise. Aucun total inter-devises n'est produit.
+
+### 11.3 Choix de la devise
+
+- Si `currency_code` est fourni, le PDF ne contient qu'une seule section, pour cette devise.
+- S'il est omis, le PDF contient une section distincte pour chaque devise active, ainsi que pour toute devise inactive utilisée par une opération active de la période. Chaque section est indépendante et commence sur une nouvelle page.
+- Les montants ne sont jamais additionnés, convertis ni agrégés entre devises.
+- Une période sans opération produit un PDF valide avec des totaux à `0.00` et la mention explicite de l'absence de données.
+
+### 11.4 Règles de calcul
+
+- Seules les transactions au statut `active` sont comptabilisées. Les contributions et dépenses `cancelled` sont exclues des totaux, des répartitions et des détails.
+- Les bornes de période sont incluses : `start_date` à `00:00:00 UTC` et `end_date` à `23:59:59 UTC`.
+- Les recettes utilisent `contributions.contributed_at` ; les dépenses utilisent `expenses.spent_at`.
+- Le solde correspond à `total des contributions - total des dépenses` pour la devise concernée, calculé avec une arithmétique décimale exacte (`brick/math`).
+- Les catégories sont triées par `sort_order` puis par nom.
+- Le détail des opérations est trié par date métier croissante puis par identifiant croissant.
+
+### 11.5 Stockage et téléchargement
+
+- Le PDF est généré en mémoire et renvoyé directement dans la réponse HTTP ; aucun fichier n'est écrit sur le disque.
+- Aucun chemin de stockage interne n'est exposé et aucune URL publique n'est créée.
+- La génération d'un rapport est tracée dans `activity_logs` (`report.financial.generated`) avec la période, la devise, l'option de détail, le nom du fichier et l'adresse IP.
+- Le rendu désactive les ressources distantes et l'exécution PHP dans le moteur PDF.
+
+### 11.6 Codes d'erreur
+
+| Cas | Statut | Code |
+|---|---|---|
+| Token absent ou invalide | `401` | `UNAUTHENTICATED` |
+| Compte inactif | `403` | `ACCOUNT_INACTIVE` |
+| Permission `reports.financial.export` absente | `403` | `FORBIDDEN` |
+| `start_date` ou `end_date` absente / invalide | `422` | `VALIDATION_ERROR` |
+| `end_date` antérieure à `start_date` | `422` | `VALIDATION_ERROR` |
+| Période supérieure à 366 jours | `422` | `VALIDATION_ERROR` |
+| Devise inconnue | `422` | `VALIDATION_ERROR` |
+| `include_details` invalide | `422` | `VALIDATION_ERROR` |
+| Erreur interne de génération | `500` | `SERVER_ERROR` |
+
+Les erreurs respectent l'enveloppe JSON standard (`success: false`, `message`, `code`, `errors`).
+
+### 11.7 Points à valider
+
+Les choix suivants sont implémentés mais restent à confirmer par le propriétaire du projet :
+
+- Autoriser l'absence de `currency_code` avec une section par devise (plutôt que d'imposer une devise unique).
+- Limiter la période à 366 jours, par cohérence avec les périodes personnalisées du Dashboard.
+- Valeur par défaut `include_details=false` et volume maximal du détail non plafonné (risque de PDF volumineux sur une longue période).
+- Aucun logo paroissial n'est rendu tant qu'aucun fichier ni identité visuelle officielle n'est configuré.
+- La prévisualisation des paramètres ou du résumé avant génération n'a pas d'endpoint JSON dédié : elle relève de l'écran Flutter (Phase 10B), le contrat ne définissant que le téléchargement du PDF.
+- Le rapport limité aux événements d'un `responsable_activites` n'est pas implémenté : ce rôle n'a aucune permission de rapport.
 
 ---
 
@@ -1622,7 +1678,10 @@ Les éléments suivants doivent être confirmés avec le SFD, le document de bas
 - Matrice exacte des permissions.
 - Catégories définitives des contributions et dépenses.
 - Format des références métier.
-- Format détaillé du PDF.
+- Format détaillé du PDF et niveau de détail (`include_details`).
+- Devise du rapport : filtre optionnel avec une section par devise, ou devise unique obligatoire.
+- Limite de 366 jours appliquée aux périodes de rapport.
+- Rendu ou non du logo et de l'identité visuelle de la paroisse dans le PDF.
 - Politique exacte de modification et d'annulation des transactions financières.
 
 Ne pas inventer ces décisions pendant l'implémentation. Les signaler et demander validation lorsqu'elles bloquent une fonctionnalité.

@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
-**Dernière mise à jour :** 1 décembre 2026
-**Version du suivi :** 2.0
+**Dernière mise à jour :** 2 décembre 2026
+**Version du suivi :** 2.1
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 9C — Flutter Dashboard, intégration API & cohérence de navigation (`TESTED`) |
+| Phase actuelle | Phase 10A — Backend des rapports financiers PDF (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, autres modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, autres modules métier `NOT_STARTED` |
 | Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, autres modules métier `NOT_STARTED` |
 | Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B tests API Laravel ; Phase 5B/6B/7B/8B/9C câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses et Dashboard) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; autres modules `NOT_STARTED` |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `NOT_STARTED` (Phase 10B) ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -59,6 +59,19 @@ les permissions (`members.view`, `events.view`, `contributions.view`,
 comparaison équivalente précédente. Aucun fichier Flutter n'a été modifié, aucune
 migration n'a été ajoutée et aucun commit n'a été effectué.
 
+Phase 10A a livré le backend du rapport financier PDF : `GET /api/v1/reports/financial/pdf`,
+protégé par `reports.financial.export`, avec validation stricte des dates (format
+`Y-m-d`, bornes incluses en UTC, 366 jours maximum), filtre de devise optionnel et
+option `include_details`. Le PDF A4 est généré en mémoire avec `dompdf/dompdf`
+(aucun fichier conservé, aucun chemin exposé) et contient le nom de la paroisse
+issu de `parish_settings`, la période, l'utilisateur et la date de génération, les
+totaux et répartitions par catégorie par devise, le solde exact calculé avec
+`brick/math`, ainsi que le détail des opérations si demandé. Les transactions
+annulées et hors période sont exclues, les devises ne sont jamais additionnées ni
+converties. Chaque génération est tracée dans `activity_logs`
+(`report.financial.generated`). Aucun fichier Flutter n'a été modifié, aucune
+migration n'a été ajoutée et aucun commit n'a été effectué.
+
 ---
 
 ## 2. Backend — Laravel
@@ -81,8 +94,8 @@ migration n'a été ajoutée et aucun commit n'a été effectué.
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 131 tests, 1353 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B) |
-| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur tous les fichiers Phase 9B ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
+| Tests backend | `TESTED` | 148 tests, 1446 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B + Phase 10A) |
+| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur les fichiers Phase 9B et Phase 10A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
 | Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
 | Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
 | Module Fidèles (`/api/v1/members`) | `TESTED` | Phase 5A — Liste paginée, recherche, filtres, CRUD, archivage, restauration, journalisation |
@@ -90,7 +103,8 @@ migration n'a été ajoutée et aucun commit n'a été effectué.
 | Module Contributions (`/api/v1/contributions`) | `TESTED` | Phase 7A — Liste paginée, recherche, filtres, création, détails, modification, annulation motivée, traçabilité, intégrité financière |
 | Module Dépenses (`/api/v1/expenses`) | `TESTED` | Phase 8A — Liste paginée, recherche, filtres, création, détails, modification, annulation motivée, références `EXP-…`, traçabilité, intégrité financière |
 | Module Dashboard (`/api/v1/dashboard/*`) | `TESTED` | Phase 9B — Résumé membres/événements/finances, graphiques par devise, activités récentes, événements à venir, périodes UTC, permissions partielles, montants décimaux exacts |
-| Autres CRUD métier | `NOT_STARTED` | Rapports PDF hors périmètre Phase 9B |
+| Module Rapports PDF (`/api/v1/reports/financial/pdf`) | `TESTED` | Phase 10A — Rapport financier A4 par devise, période validée, répartitions par catégorie, solde exact, détails optionnels, permission `reports.financial.export`, traçabilité, PDF généré en mémoire |
+| Autres CRUD métier | `NOT_STARTED` | Gestion des utilisateurs, paramètres et référentiels non exposés |
 
 ### Routes disponibles
 
@@ -124,12 +138,14 @@ GET  /api/v1/dashboard/summary             (auth:sanctum + actif + dashboard.vie
 GET  /api/v1/dashboard/charts              (auth:sanctum + actif + dashboard.view + vue financière) → 200 / 401 / 403 / 422
 GET  /api/v1/dashboard/recent-activities   (auth:sanctum + actif + dashboard.view + vue financière) → 200 / 401 / 403 / 422
 GET  /api/v1/dashboard/upcoming-events     (auth:sanctum + actif + dashboard.view + events.view) → 200 / 401 / 403 / 422
+GET  /api/v1/reports/financial/pdf         (auth:sanctum + actif + reports.financial.export) → 200 (application/pdf) / 401 / 403 / 422 / 500
 ```
 
 ### Packages backend ajoutés
 
 - `laravel/sanctum` v4.5.0.
 - `spatie/laravel-permission` v8.5.1 (Phase 3).
+- `dompdf/dompdf` v3.1.6 (Phase 10A) — moteur de rendu PDF HTML/CSS, compatible PHP 8.4, sans dépendance système additionnelle ; utilisé directement sans wrapper Laravel.
 
 ### Tables créées ou complétées en Phase 3
 
@@ -187,7 +203,7 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 | Tests Flutter | `TESTED` | 120 tests, 100 % réussis (Phase 3 + Phase 4B + Phase 5B) |
 | Build APK debug | `TESTED` | Validé en Phase 4B (`build\app\outputs\flutter-apk\app-debug.apk`) ; non régénéré en Phase 5B |
 | Exécution sur émulateur | `TESTED` | Validé en Phase 4B sur `SM S9210` (Android 9 API 28) ; parcours Phase 5B non encore testé sur émulateur |
-| Autres écrans métier | `NOT_STARTED` | Dépenses, rapports PDF |
+| Autres écrans métier | `NOT_STARTED` | Rapports PDF (Phase 10B) |
 
 ### Dépendances frontend installées
 
@@ -206,8 +222,8 @@ Les packages PDF et partage de fichiers restent reportés à la phase des rappor
 
 ## 4. Modules métier
 
-Les fondations de données sont prêtes, mais aucun module métier n'est
-fonctionnel de bout en bout.
+Plusieurs modules métier sont désormais fonctionnels côté backend et/ou frontend.
+Le tableau ci-dessous reflète l'état réel de chaque module.
 
 | Module | Fondations DB | Backend API | Frontend | Intégration | Tests métier |
 |---|---|---|---|---|---|
@@ -217,7 +233,7 @@ fonctionnel de bout en bout.
 | Contributions | `TESTED` | `TESTED` (Phase 7A) | `TESTED` (Phase 7B) | `IMPLEMENTED` (câblage `/api/v1/contributions`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 24 tests unitaires/widgets Flutter) |
 | Dépenses | `TESTED` | `TESTED` (Phase 8A) | `TESTED` (Phase 8B) | `IMPLEMENTED` (câblage `/api/v1/expenses`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 19 tests unitaires/widgets Flutter) |
 | Dashboard / statistiques | `TESTED` | `TESTED` (Phase 9B) | `TESTED` (Phase 9C) | `IMPLEMENTED` (câblage `/api/v1/dashboard/*`, validation émulateur à faire) | `TESTED` (14 tests API `DashboardTest` + 11 tests Flutter `dashboard`) |
-| Rapports financiers PDF | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
+| Rapports financiers PDF | `NOT_STARTED` (aucune table dédiée) | `TESTED` (Phase 10A) | `NOT_STARTED` (Phase 10B) | `NOT_STARTED` | `TESTED` (17 tests API `FinancialReportTest`) |
 
 `TESTED` sur les fondations DB signifie : migrations, contraintes, relations,
 seeders et factories vérifiés par tests. Cela ne vaut pas validation du module
@@ -239,6 +255,10 @@ métier complet.
 | `php artisan test` (Phase 8A) | 117 tests, 1091 assertions, tous réussis (aucune régression) |
 | `php artisan test --filter=DashboardTest` (Phase 9B) | 14 tests, 262 assertions, tous réussis |
 | `php artisan test` (Phase 9B) | 131 tests, 1353 assertions, tous réussis (aucune régression) |
+| `php artisan test --filter=FinancialReportTest` (Phase 10A) | 17 tests, 93 assertions, tous réussis |
+| `php artisan test` (Phase 10A) | 148 tests, 1446 assertions, tous réussis (aucune régression) |
+| `php vendor/bin/pint --test` (fichiers Phase 10A) | Réussi sur les 7 fichiers créés/modifiés |
+| Génération PDF de contrôle (Phase 10A) | PDF A4 multi-devises généré hors tests (42 322 octets, 3 pages) ; template du rapport contrôlé visuellement via son rendu HTML (en-tête, métadonnées, tableaux, totaux, détails) |
 | `php vendor/bin/pint --test` (fichiers Phase 9B) | Réussi sur les 10 fichiers créés/modifiés ; des alertes de formatage préexistantes restent sur certains fichiers des phases Membres/Événements |
 | Collection Postman Contributions (`docs/postman/`) | 32 requêtes réparties en 6 dossiers ; fichiers JSON validés ; exécution bout en bout non lancée (seeder de démonstration non exécuté) |
 | `GET /api/v1/health` | 200, payload conforme |
@@ -311,7 +331,10 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
   définition de « prochains événements » (`starts_at >= now`, statuts non annulés)
   et exposition de toutes les devises actives dans les agrégats. Ces choix sont
   implémentés mais restent à valider par le propriétaire.
-- Niveau de détail du rapport PDF.
+- Niveau de détail du rapport PDF : `include_details` optionnel (défaut `false`), volume non plafonné, aucun logo paroissial rendu tant qu'aucune identité officielle n'est configurée.
+- Devise du rapport : `currency_code` optionnel produisant une section par devise, ou devise unique obligatoire à trancher.
+- Limite de 366 jours appliquée aux périodes de rapport, par cohérence avec le Dashboard.
+- Rapport financier limité aux événements du `responsable_activites` : non implémenté, ce rôle n'a aucune permission de rapport.
 - Justificatif de dépense : simple champ ou upload au MVP. Phase 8A : `receipt_path`
   existe en base et est exposé en lecture seule, mais aucun upload ni écriture
   n'est autorisé via l'API.
@@ -321,6 +344,19 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 ---
 
 ## 8. Prochaine étape recommandée
+
+**Phase 10A — Backend des rapports financiers PDF : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 17 tests `FinancialReportTest`, suite complète 148 tests réussis, Pint réussi, template PDF A4 multi-devises contrôlé visuellement). Validation explicite du propriétaire requise avant de démarrer la Phase 10B (Flutter).**
+
+Notes Phase 10A :
+- Un seul rapport implémenté, conformément au SFD : le rapport financier de période (`GET /api/v1/reports/financial/pdf`).
+- La permission utilisée est `reports.financial.export` ; `reports.financial.view` seule ne suffit pas. `admin_paroisse` et `tresorier` ont accès, `secretaire` et `responsable_activites` sont refusés.
+- `currency_code` est optionnel : sans filtre, le PDF contient une section indépendante par devise active (ou utilisée sur la période) et commence chaque section sur une nouvelle page. Aucun total inter-devises.
+- `include_details` accepte `true`/`false`/`1`/`0` et vaut `false` par défaut. Les détails sont triés par date métier puis identifiant.
+- Le PDF est produit en mémoire (`dompdf/dompdf` v3.1.6), renvoyé en pièce jointe avec un nom `rapport-financier_{start}_{end}[_{CODE}].pdf` ; aucun fichier n'est écrit sur le disque.
+- La génération est journalisée dans `activity_logs` avec période, devise, option de détail, nom de fichier et IP.
+- Aucune migration, aucun changement Flutter, aucun commit.
+
+**Phase 10B — Flutter : écran de rapport, sélection de période/devise et téléchargement/partage du PDF : À DÉMARRER APRÈS VALIDATION EXPLICITE DU PROPRIÉTAIRE.**
 
 **Phase 9C — Flutter Dashboard, intégration API & cohérence de navigation : IMPLÉMENTÉ ET TESTÉ (`TESTED`, `flutter analyze --no-pub` sans erreur, 121 tests Flutter réussis sur routeur, Dashboard, Membres, Contributions et Dépenses). Validation manuelle sur émulateur/LDPlayer et validation explicite du propriétaire requises avant de déclarer la phase `COMPLETED`.**
 
