@@ -32,6 +32,7 @@ import 'package:paroisse360/features/members/data/repositories/member_repository
 import 'package:paroisse360/features/members/presentation/pages/member_form_pages.dart';
 import 'package:paroisse360/features/members/presentation/pages/member_list_page.dart';
 import 'package:paroisse360/features/members/presentation/providers/member_providers.dart';
+import 'package:paroisse360/features/reports/presentation/pages/financial_report_page.dart';
 import 'package:paroisse360/features/splash/presentation/providers/splash_providers.dart';
 
 import '../../helpers/auth_test_doubles.dart';
@@ -238,6 +239,7 @@ const _fullAccessUser = AuthUser(
     'contributions.create',
     'expenses.view',
     'expenses.create',
+    'reports.financial.export',
   ],
 );
 
@@ -340,6 +342,7 @@ void main() {
         expect(find.byType(FinancesPage), findsOneWidget);
         expect(find.byKey(FinancesPage.contributionsCardKey), findsOneWidget);
         expect(find.byKey(FinancesPage.expensesCardKey), findsOneWidget);
+        expect(find.byKey(FinancesPage.reportsCardKey), findsOneWidget);
 
         // Retour sur Accueil
         await tester.tap(find.byKey(MainShellScaffold.navHomeKey));
@@ -405,6 +408,76 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(FinancesPage), findsOneWidget);
         expect(find.byKey(MainShellScaffold.bottomNavKey), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Phase 10B — accède au rapport PDF depuis Finances et revient en arrière',
+      (tester) async {
+        await _pumpApp(tester, AuthState.authenticated(_fullAccessUser));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(MainShellScaffold.navFinancesKey));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.byKey(FinancesPage.reportsCardKey));
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -250),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(FinancesPage.reportsCardKey));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FinancialReportPage), findsOneWidget);
+        expect(find.text('Rapports financiers PDF'), findsOneWidget);
+        expect(find.byKey(MainShellScaffold.bottomNavKey), findsNothing);
+
+        await tester.tap(find.byKey(FinancialReportPage.backButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FinancesPage), findsOneWidget);
+        expect(find.byKey(MainShellScaffold.bottomNavKey), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Phase 10B — un utilisateur limité aux rapports voit Finances et la carte Rapports',
+      (tester) async {
+        const reportsOnlyUser = AuthUser(
+          id: 12,
+          name: 'Auditeur',
+          email: 'auditeur@paroisse.cd',
+          isActive: true,
+          roles: ['auditeur'],
+          permissions: ['reports.financial.export'],
+        );
+
+        await _pumpApp(tester, AuthState.authenticated(reportsOnlyUser));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(MainShellScaffold.navFinancesKey), findsOneWidget);
+        expect(find.byKey(MainShellScaffold.navMembersKey), findsNothing);
+        expect(find.byKey(MainShellScaffold.navEventsKey), findsNothing);
+
+        await tester.tap(find.byKey(MainShellScaffold.navFinancesKey));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(FinancesPage.reportsCardKey), findsOneWidget);
+        expect(find.byKey(FinancesPage.contributionsCardKey), findsNothing);
+        expect(find.byKey(FinancesPage.expensesCardKey), findsNothing);
+
+        await tester.ensureVisible(find.byKey(FinancesPage.reportsCardKey));
+        await tester.pumpAndSettle();
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -250),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(FinancesPage.reportsCardKey));
+        await tester.pumpAndSettle();
+        expect(find.byType(FinancialReportPage), findsOneWidget);
       },
     );
 

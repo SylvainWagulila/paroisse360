@@ -16,6 +16,7 @@ class FinancesPage extends ConsumerWidget {
 
   static const Key contributionsCardKey = Key('finances_contributions_card');
   static const Key expensesCardKey = Key('finances_expenses_card');
+  static const Key reportsCardKey = Key('finances_reports_card');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,7 +27,10 @@ class FinancesPage extends ConsumerWidget {
         user?.hasPermission('contributions.create') ?? false;
     final canViewExpenses = user?.hasPermission('expenses.view') ?? false;
     final canCreateExpenses = user?.hasPermission('expenses.create') ?? false;
-    final hasAnyAccess = canViewContributions || canViewExpenses;
+    final canExportReports =
+        user?.hasPermission('reports.financial.export') ?? false;
+    final hasAnyAccess =
+        canViewContributions || canViewExpenses || canExportReports;
     final textTheme = Theme.of(context).textTheme;
 
     if (!hasAnyAccess) {
@@ -165,20 +169,19 @@ class FinancesPage extends ConsumerWidget {
                             accentColor: AppColors.success,
                             accentBg: AppColors.successBgSubtle,
                             title: 'Contributions',
-                            subtitle:
-                                'Enregistrer et suivre les dîmes, offrandes et dons',
+                            subtitle: 'Enregistrer et suivre les dîmes, offrandes et dons',
                             onTap: () => context.push(AppRoutes.contributions),
                             quickActionLabel: canCreateContributions
                                 ? 'Nouvelle contribution'
                                 : null,
                             onQuickAction: canCreateContributions
-                                ? () => context.push(
-                                      AppRoutes.contributionCreate,
-                                    )
+                                ? () =>
+                                      context.push(AppRoutes.contributionCreate)
                                 : null,
                           ),
 
-                        if (canViewContributions && canViewExpenses)
+                        if (canViewContributions &&
+                            (canViewExpenses || canExportReports))
                           const SizedBox(height: AppDimensions.spaceLG),
 
                         if (canViewExpenses)
@@ -188,14 +191,28 @@ class FinancesPage extends ConsumerWidget {
                             accentColor: AppColors.error,
                             accentBg: AppColors.errorBgSubtle,
                             title: 'Dépenses',
-                            subtitle:
-                                'Enregistrer et suivre les dépenses paroissiales',
+                            subtitle: 'Enregistrer et suivre les dépenses paroissiales',
                             onTap: () => context.push(AppRoutes.expenses),
-                            quickActionLabel:
-                                canCreateExpenses ? 'Nouvelle dépense' : null,
+                            quickActionLabel: canCreateExpenses
+                                ? 'Nouvelle dépense'
+                                : null,
                             onQuickAction: canCreateExpenses
                                 ? () => context.push(AppRoutes.expenseCreate)
                                 : null,
+                          ),
+
+                        if (canViewExpenses && canExportReports)
+                          const SizedBox(height: AppDimensions.spaceLG),
+
+                        if (canExportReports)
+                          _FinanceModuleCard(
+                            key: reportsCardKey,
+                            icon: Icons.picture_as_pdf_outlined,
+                            accentColor: AppColors.info,
+                            accentBg: AppColors.infoBgSubtle,
+                            title: 'Rapports PDF',
+                            subtitle: 'Générer, ouvrir et partager les rapports financiers',
+                            onTap: () => context.push(AppRoutes.reports),
                           ),
                       ],
                     ),
@@ -332,4 +349,3 @@ class _FinanceModuleCard extends StatelessWidget {
     );
   }
 }
-

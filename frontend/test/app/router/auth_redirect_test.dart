@@ -127,6 +127,15 @@ void main() {
         ),
         isNull,
       );
+      // Sur /reports, ne pas rediriger.
+      expect(
+        resolveAuthRedirect(
+          location: AppRoutes.reports,
+          auth: auth,
+          splashCompleted: true,
+        ),
+        isNull,
+      );
     });
 
     test('redirige un utilisateur non connecté vers la connexion', () {

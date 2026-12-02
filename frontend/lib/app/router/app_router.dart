@@ -21,6 +21,7 @@ import '../../features/finances/presentation/pages/finances_page.dart';
 import '../../features/members/presentation/pages/member_detail_page.dart';
 import '../../features/members/presentation/pages/member_form_pages.dart';
 import '../../features/members/presentation/pages/member_list_page.dart';
+import '../../features/reports/presentation/pages/financial_report_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/splash/presentation/providers/splash_providers.dart';
 import '../../shared/widgets/paroisse_success_screen.dart';
@@ -294,6 +295,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           }
           return _fadePage(state, ExpenseEditPage(expenseId: id));
         },
+      ),
+      // ── Module Rapports financiers PDF ────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.reports,
+        name: 'reports',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const FinancialReportPage()),
       ),
     ],
     errorBuilder: (context, state) => _RouteErrorPage(

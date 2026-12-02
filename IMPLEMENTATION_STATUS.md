@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 2 décembre 2026
-**Version du suivi :** 2.1
+**Version du suivi :** 2.2
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,13 +10,13 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 10A — Backend des rapports financiers PDF (`TESTED`) |
+| Phase actuelle | Phase 10B — Frontend Flutter des rapports financiers PDF (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
 | Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B tests API Laravel ; Phase 5B/6B/7B/8B/9C câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses et Dashboard) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `NOT_STARTED` (Phase 10B) ; autres modules `NOT_STARTED` |
-| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), autres modules métier `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard et Rapports PDF) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; autres modules `NOT_STARTED` |
+| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier ; parcours rapports PDF Phase 10B à valider sur LDPlayer |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
 `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec
@@ -71,6 +71,21 @@ annulées et hors période sont exclues, les devises ne sont jamais additionnée
 converties. Chaque génération est tracée dans `activity_logs`
 (`report.financial.generated`). Aucun fichier Flutter n'a été modifié, aucune
 migration n'a été ajoutée et aucun commit n'a été effectué.
+
+Phase 10B a intégré le rapport financier PDF dans Flutter sans modifier le
+backend : écran `FinancialReportPage` accessible depuis la carte « Rapports PDF »
+de `FinancesPage`, protégé par `reports.financial.export`, avec sélection de
+période (raccourcis et dates personnalisées bornées à 366 jours), devise
+optionnelle (`Toutes`, `USD`, `CDF`) et option `include_details`. Le PDF binaire
+est téléchargé via l'unique client Dio, validé (Content-Type, signature `%PDF-`,
+corps non vide), enregistré dans le stockage privé de l'application
+(`<documents>/reports/`, sans permission de stockage Android), puis ouvert ou
+partagé via les applications natives (`open_filex`, `share_plus`). Un seul
+rapport est conservé : chaque nouvelle génération supprime les PDF précédents.
+Les erreurs JSON renvoyées sur une requête binaire, les 403, 422, erreurs réseau
+et échecs d'enregistrement sont gérés, avec réessai et blocage des doubles
+soumissions. Les états de chargement, succès, erreur, permission refusée et la
+note « période sans données » sont couverts. Aucun commit n'a été effectué.
 
 ---
 
@@ -184,14 +199,15 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 |---|---|---|
 | Initialisation Flutter Android | `TESTED` | Flutter 3.50.0, Dart 3.14.0, package `com.paroisse360.paroisse360` |
 | Dépendances | `TESTED` | `flutter pub get` réussi |
-| Architecture feature-first | `TESTED` | `app/`, `core/`, `shared/`, `features/auth/`, `features/dashboard/`, `features/members/`, `features/splash/` |
+| Architecture feature-first | `TESTED` | `app/`, `core/`, `shared/`, `features/auth/`, `features/dashboard/`, `features/members/`, `features/splash/`, `features/finances/`, `features/reports/` |
 | Design System (thème) | `TESTED` | Couleurs, typographie Plus Jakarta Sans, espacements, rayons, thème Material 3 |
-| Navigation GoRouter | `TESTED` | Route initiale `/splash` ; garde auth étendue à `/members/*` (`auth_redirect.dart`) |
+| Navigation GoRouter | `TESTED` | Route initiale `/splash` ; garde auth étendue à `/members/*`, `/finances`, `/contributions*`, `/expenses*`, `/reports` (`auth_redirect.dart`) |
 | Splash animé de marque | `IMPLEMENTED` | `ParoisseSplashScreen`, `SplashPage`, provider `splashCompletedProvider` |
 | Écran de vérification de session | `IMPLEMENTED` | `SessionCheckPage`, bootstrap `/auth/me`, retry, logout |
 | Écran de connexion | `IMPLEMENTED` | `LoginPage`, validation, gestion erreurs, appel controller |
 | Dashboard provisoire | `TESTED` | Profil, rôles, permissions, accès rapide module Fidèles (`members.view`), logout |
 | Module Fidèles (Phase 5B) | `TESTED` | Liste paginée, recherche debouncée 400 ms, filtres statut/sexe, fiche détaillée, création, modification, archivage/restauration, contrôle des permissions UI |
+| Module Rapports PDF (Phase 10B) | `TESTED` | Écran période/devise/détails, téléchargement binaire, validation PDF, stockage privé, ouverture/partage natifs, états chargement/erreur/403/stockage, blocage des doubles soumissions ; validation manuelle LDPlayer à exécuter |
 | Interceptor 401 global | `IMPLEMENTED` | `UnauthorizedInterceptor` + `SessionExpiryNotifier` + purge session |
 | Configuration Dio | `IMPLEMENTED` | Base URL, timeouts, headers JSON, intercepteur Bearer, logs sûrs |
 | Gestion centralisée des erreurs réseau | `TESTED` | `ApiException` + tests 401/422/réseau |
@@ -199,11 +215,11 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 | Stockage sécurisé du token | `IMPLEMENTED` | `flutter_secure_storage` v11, `TokenStorage` + `hasToken`, jamais de mot de passe stocké |
 | Configuration d'environnement | `IMPLEMENTED` | `flutter_dotenv`, `.env.example`, fallback Android Emulator |
 | Page d'entrée technique | `NOT_STARTED` | Remplacée par le splash auth (Phase 4B) |
-| `flutter analyze --no-pub` | `TESTED` | Aucun problème |
-| Tests Flutter | `TESTED` | 120 tests, 100 % réussis (Phase 3 + Phase 4B + Phase 5B) |
-| Build APK debug | `TESTED` | Validé en Phase 4B (`build\app\outputs\flutter-apk\app-debug.apk`) ; non régénéré en Phase 5B |
-| Exécution sur émulateur | `TESTED` | Validé en Phase 4B sur `SM S9210` (Android 9 API 28) ; parcours Phase 5B non encore testé sur émulateur |
-| Autres écrans métier | `NOT_STARTED` | Rapports PDF (Phase 10B) |
+| `flutter analyze --no-pub` | `TESTED` | Aucun problème (Phase 10B) |
+| Tests Flutter | `TESTED` | 252 tests : 247 réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 10B) |
+| Build APK debug | `TESTED` | Phase 10B : `build\app\outputs\flutter-apk\app-debug.apk` reconstruit. `kotlin.incremental=false` est conservé dans `gradle.properties` pour contourner un verrou de cache Kotlin sous Windows (Kotlin 2.4.20 / AGP 9, module `share_plus`). |
+| Exécution sur émulateur | `TESTED` | Validé en Phase 4B sur `SM S9210` (Android 9 API 28) ; parcours Phase 10B à valider sur LDPlayer |
+| Autres écrans métier | `NOT_STARTED` | Utilisateurs, paramètres et référentiels |
 
 ### Dépendances frontend installées
 
@@ -215,8 +231,13 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 - `flutter_secure_storage`
 - `google_fonts`
 - `fl_chart`
+- `path_provider` (`^2.1.6`, Phase 10B — répertoire privé des PDF)
+- `share_plus` (`^13.3.1`, Phase 10B — partage natif du PDF)
+- `open_filex` (`^5.0.0`, Phase 10B — ouverture native du PDF)
 
-Les packages PDF et partage de fichiers restent reportés à la phase des rapports.
+`open_filex` déclare des permissions de stockage/média transitives qui ont été
+retirées du manifeste Android : les rapports restent dans le stockage privé de
+l'application et ne nécessitent aucune permission runtime.
 
 ---
 
@@ -233,7 +254,7 @@ Le tableau ci-dessous reflète l'état réel de chaque module.
 | Contributions | `TESTED` | `TESTED` (Phase 7A) | `TESTED` (Phase 7B) | `IMPLEMENTED` (câblage `/api/v1/contributions`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 24 tests unitaires/widgets Flutter) |
 | Dépenses | `TESTED` | `TESTED` (Phase 8A) | `TESTED` (Phase 8B) | `IMPLEMENTED` (câblage `/api/v1/expenses`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 19 tests unitaires/widgets Flutter) |
 | Dashboard / statistiques | `TESTED` | `TESTED` (Phase 9B) | `TESTED` (Phase 9C) | `IMPLEMENTED` (câblage `/api/v1/dashboard/*`, validation émulateur à faire) | `TESTED` (14 tests API `DashboardTest` + 11 tests Flutter `dashboard`) |
-| Rapports financiers PDF | `NOT_STARTED` (aucune table dédiée) | `TESTED` (Phase 10A) | `NOT_STARTED` (Phase 10B) | `NOT_STARTED` | `TESTED` (17 tests API `FinancialReportTest`) |
+| Rapports financiers PDF | `NOT_STARTED` (aucune table dédiée) | `TESTED` (Phase 10A) | `TESTED` (Phase 10B) | `IMPLEMENTED` (câblage `/api/v1/reports/financial/pdf`, validation émulateur à faire) | `TESTED` (17 tests API `FinancialReportTest` + 45 tests Flutter `reports` + 19 tests routeur) |
 
 `TESTED` sur les fondations DB signifie : migrations, contraintes, relations,
 seeders et factories vérifiés par tests. Cela ne vaut pas validation du module
@@ -269,11 +290,14 @@ métier complet.
 | Logout token revocation | Token courant révoqué, token secondaire conservé |
 | Tests authentification/auth (Phase 4A) | Login valide/récupération token, identifiants invalides, compte inactif, validation, rate limit, logout/révocation, me, autorisation, compte inactif protégé |
 | Phase 4B — Frontend Flutter auth | `TESTED` | Token sécurisé, bootstrap `/auth/me`, splash de marque, login, session-check, dashboard, 401 global, logout ; 68 tests Flutter réussis |
-| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 9C) |
+| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 10B) |
+| `flutter test --no-pub test/features/reports` (Phase 10B) | `TESTED` | 45 tests, 100 % réussis (modèles, datasource/repository binaire, stockage privé, providers/contrôleur, page/états UI) |
+| `flutter test --no-pub test/app/router` (Phase 10B) | `TESTED` | 19 tests, 100 % réussis (navigation Finances → Rapports → retour, accès limité aux rapports, garde auth `/reports`) |
 | `flutter test --no-pub test/app/router test/features/dashboard test/features/members test/features/contributions test/features/expenses` | `TESTED` | 121 tests, 100 % réussis (Phase 9C : routeur/tabs, Dashboard modèles/widgets, Membres, Contributions, Dépenses) |
 | `flutter test --no-pub test/features/expenses` | `TESTED` | 19 tests, 100 % réussis (Phase 8B : modèles, formatage financier, repository, providers, UI, Success Screen) |
 | `flutter test --no-pub test/features/contributions` | `TESTED` | 24 tests, 100 % réussis (Phase 7B : modèles, formatage financier, repository, providers, UI, Success Screen) |
-| `flutter test --no-pub` (frontend complet) | `IN_PROGRESS` | 167 tests réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 7B) |
+| `flutter test --no-pub` (frontend complet) | `IN_PROGRESS` | 247 tests réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 10B) |
+| `flutter build apk --debug --no-pub` (Phase 10B) | `TESTED` | APK debug reconstruit ; le verrou de cache Kotlin incrémental Windows (`share_plus`) est contourné durablement par `kotlin.incremental=false` dans `frontend/android/gradle.properties` |
 | Build APK debug (frontend) | `TESTED` | `build\app\outputs\flutter-apk\app-debug.apk` |
 | Validation émulateur Android (login / restauration session / logout) | `TESTED` | Backend Laravel local, émulateur `SM S9210` |
 | `CACHE_STORE` effectif | `file` |
@@ -334,6 +358,8 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 - Niveau de détail du rapport PDF : `include_details` optionnel (défaut `false`), volume non plafonné, aucun logo paroissial rendu tant qu'aucune identité officielle n'est configurée.
 - Devise du rapport : `currency_code` optionnel produisant une section par devise, ou devise unique obligatoire à trancher.
 - Limite de 366 jours appliquée aux périodes de rapport, par cohérence avec le Dashboard.
+- Conservation des PDF sur l'appareil : un seul rapport est conservé dans le stockage privé (implémenté en Phase 10B), à valider comme politique définitive.
+- Ouverture et partage natifs : le comportement dépend des applications PDF installées sur l'appareil ; parcours à valider sur LDPlayer.
 - Rapport financier limité aux événements du `responsable_activites` : non implémenté, ce rôle n'a aucune permission de rapport.
 - Justificatif de dépense : simple champ ou upload au MVP. Phase 8A : `receipt_path`
   existe en base et est exposé en lecture seule, mais aucun upload ni écriture
@@ -345,7 +371,20 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 
 ## 8. Prochaine étape recommandée
 
-**Phase 10A — Backend des rapports financiers PDF : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 17 tests `FinancialReportTest`, suite complète 148 tests réussis, Pint réussi, template PDF A4 multi-devises contrôlé visuellement). Validation explicite du propriétaire requise avant de démarrer la Phase 10B (Flutter).**
+**Phase 10B — Frontend Flutter des rapports financiers PDF : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 45 tests `test/features/reports`, 19 tests routeur, `flutter analyze --no-pub` sans erreur, 247 tests complets réussis pour 5 échecs préexistants dans `test/features/events/`). Validation manuelle sur LDPlayer et validation explicite du propriétaire requises avant de déclarer la phase `COMPLETED`.**
+
+Notes Phase 10B :
+- Intégration du seul endpoint réel de la Phase 10A, `GET /api/v1/reports/financial/pdf`, protégé par `reports.financial.export`. Aucun endpoint, règle financière ou fichier backend n'a été modifié.
+- Accès depuis la carte « Rapports PDF » de `FinancesPage` (`/reports`), sans nouvel onglet principal. L’onglet Finances et la carte sont visibles dès que l’utilisateur possède `reports.financial.export`.
+- Paramètres envoyés : `start_date` et `end_date` (`Y-m-d`), `currency_code` optionnel (`Toutes` = paramètre omis), `include_details` (`true`/`false`). Période limitée à 366 jours côté Flutter, le backend restant la source de vérité.
+- Le client Dio existant est réutilisé avec `ResponseType.bytes` et `Accept: application/pdf`. Les erreurs JSON renvoyées sur une réponse binaire (401/403/422/500) sont décodées et affichées ; les corps vides, Content-Type non PDF et signatures invalides sont rejetés.
+- Le PDF est enregistré dans `<documents privés>/reports/`, sans permission de stockage Android. Un seul rapport est conservé : les PDF précédents sont supprimés à chaque nouvelle génération, et les noms sont assainis pour empêcher toute traversée de chemin.
+- Les actions « Ouvrir » et « Partager » utilisent le vrai fichier via `open_filex` et `share_plus` ; aucun faux URL ni téléchargement simulé. Les échecs d’enregistrement, d’ouverture et de partage sont signalés avec réessai.
+- La garde d’authentification GoRouter couvre désormais `/reports` (`auth_redirect.dart`) ; sans cette correction, la route était redirigée vers le Dashboard.
+- Vérifications manuelles LDPlayer restant à exécuter : génération avec et sans devise, avec/sans détails, ouverture réelle du PDF, feuille de partage Android, période sans données, refus 403 et comportement hors ligne.
+- Aucun commit, push, merge ou modification backend n'a été effectué.
+
+**Phase 10A — Backend des rapports financiers PDF : VALIDÉE ET TESTÉE (`TESTED`, 17 tests `FinancialReportTest`, suite complète 148 tests réussis, Pint réussi, template PDF A4 multi-devises contrôlé visuellement).**
 
 Notes Phase 10A :
 - Un seul rapport implémenté, conformément au SFD : le rapport financier de période (`GET /api/v1/reports/financial/pdf`).
@@ -355,8 +394,6 @@ Notes Phase 10A :
 - Le PDF est produit en mémoire (`dompdf/dompdf` v3.1.6), renvoyé en pièce jointe avec un nom `rapport-financier_{start}_{end}[_{CODE}].pdf` ; aucun fichier n'est écrit sur le disque.
 - La génération est journalisée dans `activity_logs` avec période, devise, option de détail, nom de fichier et IP.
 - Aucune migration, aucun changement Flutter, aucun commit.
-
-**Phase 10B — Flutter : écran de rapport, sélection de période/devise et téléchargement/partage du PDF : À DÉMARRER APRÈS VALIDATION EXPLICITE DU PROPRIÉTAIRE.**
 
 **Phase 9C — Flutter Dashboard, intégration API & cohérence de navigation : IMPLÉMENTÉ ET TESTÉ (`TESTED`, `flutter analyze --no-pub` sans erreur, 121 tests Flutter réussis sur routeur, Dashboard, Membres, Contributions et Dépenses). Validation manuelle sur émulateur/LDPlayer et validation explicite du propriétaire requises avant de déclarer la phase `COMPLETED`.**
 

@@ -39,8 +39,7 @@ class ApiException implements Exception {
   bool get isInvalidCredentials =>
       statusCode == 401 && code == 'INVALID_CREDENTIALS';
 
-  bool get isAccountInactive =>
-      statusCode == 403 && code == 'ACCOUNT_INACTIVE';
+  bool get isAccountInactive => statusCode == 403 && code == 'ACCOUNT_INACTIVE';
 
   factory ApiException.fromDioException(DioException exception) {
     switch (exception.type) {
@@ -79,8 +78,20 @@ class ApiException implements Exception {
   }
 
   static ApiException _fromResponse(Response<dynamic>? response) {
-    final statusCode = response?.statusCode;
-    final data = response?.data;
+    return ApiException.fromResponsePayload(
+      statusCode: response?.statusCode,
+      data: response?.data,
+    );
+  }
+
+  /// Construit une [ApiException] depuis le corps JSON d'une réponse HTTP.
+  ///
+  /// Utile pour les endpoints binaires (PDF) dont les erreurs sont renvoyées en
+  /// JSON alors que la requête utilise `ResponseType.bytes`.
+  factory ApiException.fromResponsePayload({
+    required int? statusCode,
+    dynamic data,
+  }) {
     final body = data is Map<String, dynamic> ? data : null;
 
     final message = body?['message'];

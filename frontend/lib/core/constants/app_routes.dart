@@ -35,4 +35,7 @@ abstract final class AppRoutes {
 
   static String expenseDetail(int id) => '/expenses/$id';
   static String expenseEdit(int id) => '/expenses/$id/edit';
+
+  // Module Rapports financiers PDF
+  static const String reports = '/reports';
 }

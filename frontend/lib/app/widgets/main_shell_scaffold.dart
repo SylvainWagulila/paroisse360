@@ -24,10 +24,7 @@ class ParoisseNavDestination {
 /// inférieure purement typographique sur les 4 destinations principales :
 /// Accueil, Membres, Activités et Finances.
 class MainShellScaffold extends ConsumerWidget {
-  const MainShellScaffold({
-    super.key,
-    required this.navigationShell,
-  });
+  const MainShellScaffold({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
@@ -43,8 +40,10 @@ class MainShellScaffold extends ConsumerWidget {
 
     final canViewMembers = user?.hasPermission('members.view') ?? false;
     final canViewEvents = user?.hasPermission('events.view') ?? false;
-    final canViewFinances = (user?.hasPermission('contributions.view') ?? false) ||
-        (user?.hasPermission('expenses.view') ?? false);
+    final canViewFinances =
+        (user?.hasPermission('contributions.view') ?? false) ||
+        (user?.hasPermission('expenses.view') ?? false) ||
+        (user?.hasPermission('reports.financial.export') ?? false);
 
     final destinations = <ParoisseNavDestination>[
       const ParoisseNavDestination(
@@ -180,11 +179,11 @@ class _BottomNavItem extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontSize: 14,
-                        fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-                        color: color,
-                        height: 1.2,
-                      ),
+                    fontSize: 14,
+                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+                    color: color,
+                    height: 1.2,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 AnimatedContainer(
@@ -206,4 +205,3 @@ class _BottomNavItem extends StatelessWidget {
     );
   }
 }
-
