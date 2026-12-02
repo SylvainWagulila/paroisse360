@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\FinancialReportController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MemberController;
+use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,38 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
 
     Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
     Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
+
+    Route::get('/users', [UserController::class, 'index'])
+        ->middleware('permission:users.view')
+        ->name('api.v1.users.index');
+
+    Route::post('/users', [UserController::class, 'store'])
+        ->middleware('permission:users.create')
+        ->name('api.v1.users.store');
+
+    Route::get('/users/roles', [UserController::class, 'roles'])
+        ->middleware('permission:users.manage_roles')
+        ->name('api.v1.users.roles');
+
+    Route::get('/users/{user}', [UserController::class, 'show'])
+        ->whereNumber('user')
+        ->middleware('permission:users.view')
+        ->name('api.v1.users.show');
+
+    Route::put('/users/{user}', [UserController::class, 'update'])
+        ->whereNumber('user')
+        ->middleware('permission:users.update')
+        ->name('api.v1.users.update');
+
+    Route::put('/users/{user}/roles', [UserController::class, 'updateRoles'])
+        ->whereNumber('user')
+        ->middleware('permission:users.manage_roles')
+        ->name('api.v1.users.roles.update');
+
+    Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])
+        ->whereNumber('user')
+        ->middleware('permission:users.deactivate')
+        ->name('api.v1.users.status.update');
 
     Route::get('/dashboard/summary', [DashboardController::class, 'summary'])
         ->middleware('permission:dashboard.view')

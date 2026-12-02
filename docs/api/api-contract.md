@@ -351,31 +351,171 @@ Le backend vérifie le mot de passe actuel avant toute modification.
 
 ### 4.7 Gestion des utilisateurs
 
-Ces routes sont réservées aux administrateurs autorisés.
+Ces routes sont réservées aux comptes autorisés et nécessitent, en plus d'un
+token Sanctum valide, un compte actif et la permission indiquée.
 
-| Méthode | Endpoint | Description |
-|---|---|---|
-| GET | `/users` | Liste des utilisateurs |
-| POST | `/users` | Créer un utilisateur |
-| GET | `/users/{id}` | Détails d'un utilisateur |
-| PUT | `/users/{id}` | Modifier un utilisateur |
-| PATCH | `/users/{id}/status` | Activer ou désactiver un compte |
-| PUT | `/users/{id}/roles` | Attribuer des rôles |
+| Méthode | Endpoint | Permission | Description |
+|---|---|---|---|
+| GET | `/users` | `users.view` | Liste paginée des utilisateurs |
+| POST | `/users` | `users.create` | Créer un utilisateur |
+| GET | `/users/roles` | `users.manage_roles` | Catalogue des rôles et affectations autorisées |
+| GET | `/users/{id}` | `users.view` | Détails d'un utilisateur |
+| PUT | `/users/{id}` | `users.update` | Modifier les informations d'un utilisateur |
+| PUT | `/users/{id}/roles` | `users.manage_roles` | Remplacer les rôles d'un utilisateur |
+| PATCH | `/users/{id}/status` | `users.deactivate` | Activer ou désactiver un compte |
 
-Exemple de création :
+Toutes les réponses utilisateur utilisent le format suivant. Le mot de passe et
+son hash ne sont jamais exposés :
 
 ```json
 {
-  "name": "Trésorier",
+  "id": 12,
+  "name": "Trésorier Paroissial",
+  "username": "tresorier",
   "email": "tresorier@paroisse.com",
+  "phone": "+243990000000",
+  "is_active": true,
+  "last_login_at": "2026-12-02T08:15:00+00:00",
+  "roles": ["tresorier"],
+  "permissions": ["contributions.view", "expenses.view"],
+  "created_at": "2026-12-01T10:00:00+00:00",
+  "updated_at": "2026-12-02T08:15:00+00:00"
+}
+```
+
+#### 4.7.1 Liste des utilisateurs
+
+**GET** `/users` (Permission : `users.view`)
+
+Paramètres disponibles :
+
+| Paramètre | Description |
+|---|---|
+| `search` | Recherche sur `name`, `username`, `email` ou `phone` |
+| `role` | Filtrer par nom de rôle existant |
+| `is_active` | `true` / `false` pour filtrer sur l'état d'activation |
+| `page` | Numéro de page |
+| `per_page` | Nombre de résultats par page (max 100, défaut 15) |
+| `sort_by` | `name`, `username`, `email`, `is_active`, `last_login_at`, `created_at` |
+| `sort_order` | `asc` ou `desc` |
+
+La réponse utilise la structure paginée standard (`data` + `meta`).
+Codes : `200`, `401`, `403`, `422`.
+
+#### 4.7.2 Détails d'un utilisateur
+
+**GET** `/users/{id}` (Permission : `users.view`)
+
+Codes : `200`, `401`, `403`, `404`.
+
+#### 4.7.3 Création d'un utilisateur
+
+**POST** `/users` (Permission : `users.create`)
+
+```json
+{
+  "name": "Nouveau Trésorier",
+  "username": "nouveau.tresorier",
+  "email": "nouveau.tresorier@paroisse.com",
+  "phone": "+243990000000",
   "password": "temporary_password",
-  "roles": [
-    "treasurer"
+  "is_active": true,
+  "roles": ["tresorier"]
+}
+```
+
+Règles :
+
+- `name` requis, 150 caractères maximum.
+- `email` requis, valide et unique. Le mode de connexion actuellement implémenté
+  est l'email ; un compte sans email ne pourrait pas se connecter.
+- `username` facultatif, unique s'il est fourni.
+- `phone` facultatif.
+- `password` requis, 8 caractères minimum, haché avec les mécanismes Laravel.
+- `roles` requis, au moins un rôle existant.
+- L'acteur ne peut attribuer que des rôles dont toutes les permissions sont
+  déjà comprises dans les siennes.
+
+Codes : `201`, `401`, `403` (`ROLE_NOT_ASSIGNABLE`), `422`.
+L'action est journalisée dans `activity_logs` (`user.created`).
+
+#### 4.7.4 Modification d'un utilisateur
+
+**PUT** `/users/{id}` (Permission : `users.update`)
+
+Champs acceptés : `name`, `username`, `email`, `phone`, `password`. Tous sont
+facultatifs ; l'unicité de `username` et `email` exclut le compte courant.
+Les rôles et le statut d'activation ne sont pas modifiables par cet endpoint.
+
+Codes : `200`, `401`, `403`, `404`, `422`.
+Les modifications sont journalisées (`user.updated`). Le mot de passe n'est
+jamais journalisé ; seul un indicateur `password_changed` est conservé.
+
+#### 4.7.5 Attribution des rôles
+
+**PUT** `/users/{id}/roles` (Permission : `users.manage_roles`)
+
+```json
+{
+  "roles": ["tresorier", "responsable_activites"]
+}
+```
+
+Règles :
+
+- Les rôles fournis remplacent intégralement les rôles existants.
+- Chaque rôle doit exister (`422` sinon).
+- Un acteur ne peut pas modifier ses propres rôles (`403`,
+  `SELF_ROLE_CHANGE_FORBIDDEN`).
+- Un acteur ne peut attribuer qu'un rôle dont les permissions sont incluses
+  dans les siennes (`403`, `ROLE_NOT_ASSIGNABLE`). Cette règle empêche toute
+  élévation de privilèges.
+- Le dernier administrateur actif ne peut pas perdre le rôle
+  `admin_paroisse` (`409`, `LAST_ADMIN_PROTECTED`).
+
+Codes : `200`, `401`, `403`, `404`, `409`, `422`.
+L'action est journalisée (`user.roles_updated`).
+
+#### 4.7.6 Activation et désactivation
+
+**PATCH** `/users/{id}/status` (Permission : `users.deactivate`)
+
+```json
+{
+  "is_active": false
+}
+```
+
+La désactivation conserve le compte et son historique, mais révoque tous ses
+tokens Sanctum. Le dernier administrateur actif ne peut pas être désactivé
+(`409`, `LAST_ADMIN_PROTECTED`).
+
+Codes : `200`, `401`, `403`, `404`, `409`, `422`.
+L'action est journalisée (`user.activated` ou `user.deactivated`).
+
+#### 4.7.7 Catalogue des rôles
+
+**GET** `/users/roles` (Permission : `users.manage_roles`)
+
+Retourne les rôles existants avec leurs permissions et un indicateur
+`assignable` indiquant si l'acteur peut les attribuer :
+
+```json
+{
+  "success": true,
+  "message": "Rôles disponibles récupérés avec succès.",
+  "data": [
+    {
+      "name": "tresorier",
+      "permissions": ["contributions.view", "expenses.view"],
+      "assignable": true
+    }
   ]
 }
 ```
 
-L'attribution des rôles doit être validée côté backend. Un utilisateur ne peut pas s'attribuer des permissions supplémentaires.
+Aucune création ou modification de rôle ou de permission n'est exposée par
+cette phase.
 
 ---
 
@@ -1475,6 +1615,7 @@ reports.financial.export
 users.view
 users.create
 users.update
+users.deactivate
 users.manage_roles
 ```
 
@@ -1597,6 +1738,7 @@ Résumé des endpoints :
 | Auth | PUT | `/auth/password` |
 | Utilisateurs | GET | `/users` |
 | Utilisateurs | POST | `/users` |
+| Utilisateurs | GET | `/users/roles` |
 | Utilisateurs | GET | `/users/{id}` |
 | Utilisateurs | PUT | `/users/{id}` |
 | Utilisateurs | PATCH | `/users/{id}/status` |
@@ -1683,6 +1825,11 @@ Les éléments suivants doivent être confirmés avec le SFD, le document de bas
 - Limite de 366 jours appliquée aux périodes de rapport.
 - Rendu ou non du logo et de l'identité visuelle de la paroisse dans le PDF.
 - Politique exacte de modification et d'annulation des transactions financières.
+- Gestion des utilisateurs : email obligatoire à la création tant que la connexion
+  est effectuée par email ; règle d'attribution des rôles limitée aux rôles dont
+  les permissions sont déjà détenues par l'acteur ; blocage de la modification de
+  ses propres rôles et protection du dernier administrateur actif. Ces règles sont
+  implémentées en Phase 11A et restent à valider par le propriétaire.
 
 Ne pas inventer ces décisions pendant l'implémentation. Les signaler et demander validation lorsqu'elles bloquent une fonctionnalité.
 

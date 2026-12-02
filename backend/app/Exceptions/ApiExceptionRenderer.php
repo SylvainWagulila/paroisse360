@@ -43,6 +43,15 @@ final class ApiExceptionRenderer
             );
         }
 
+        if ($exception instanceof ApiBusinessException) {
+            return ApiResponse::error(
+                message: $exception->getMessage(),
+                code: $exception->errorCode,
+                status: $exception->status,
+                errors: $exception->errors,
+            );
+        }
+
         if ($exception instanceof AuthenticationException) {
             return ApiResponse::error(
                 message: 'Authentification requise.',

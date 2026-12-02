@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 2 décembre 2026
-**Version du suivi :** 2.2
+**Version du suivi :** 2.3
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 10B — Frontend Flutter des rapports financiers PDF (`TESTED`) |
+| Phase actuelle | Phase 11A — Backend Laravel de l'administration des utilisateurs (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), autres modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, administration des utilisateurs backend `TESTED` (Phase 11A), autres modules métier `NOT_STARTED` |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), administration des utilisateurs `NOT_STARTED` (Phase 11B), autres modules métier `NOT_STARTED` |
 | Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard et Rapports PDF) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; autres modules `NOT_STARTED` |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier ; parcours rapports PDF Phase 10B à valider sur LDPlayer |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -87,6 +87,20 @@ et échecs d'enregistrement sont gérés, avec réessai et blocage des doubles
 soumissions. Les états de chargement, succès, erreur, permission refusée et la
 note « période sans données » sont couverts. Aucun commit n'a été effectué.
 
+Phase 11A a livré le backend Laravel de l'administration des utilisateurs :
+`GET/POST /api/v1/users`, `GET /api/v1/users/roles`, `GET/PUT /api/v1/users/{id}`,
+`PUT /api/v1/users/{id}/roles` et `PATCH /api/v1/users/{id}/status`. La liste est
+paginée avec recherche (nom, identifiant, email, téléphone), filtre par rôle et
+par état d'activation. Les permissions existantes `users.view`, `users.create`,
+`users.update`, `users.deactivate` et `users.manage_roles` sont appliquées par
+middleware. Les mots de passe sont hachés et jamais retournés ni journalisés.
+L'attribution des rôles exige des rôles existants et limite l'acteur aux rôles
+dont les permissions sont incluses dans les siennes ; la modification de ses
+propres rôles est interdite. Le dernier administrateur actif ne peut être ni
+désactivé ni privé de son rôle (`LAST_ADMIN_PROTECTED`). La désactivation révoque
+les tokens Sanctum. Les actions sont tracées dans `activity_logs`. Aucune
+migration, aucun fichier Flutter et aucun commit n'ont été ajoutés.
+
 ---
 
 ## 2. Backend — Laravel
@@ -109,8 +123,8 @@ note « période sans données » sont couverts. Aucun commit n'a été effectu�
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 148 tests, 1446 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B + Phase 10A) |
-| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur les fichiers Phase 9B et Phase 10A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
+| Tests backend | `TESTED` | 174 tests, 1581 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B + Phase 10A + Phase 11A) |
+| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur les fichiers Phase 9B, Phase 10A et Phase 11A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
 | Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
 | Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
 | Module Fidèles (`/api/v1/members`) | `TESTED` | Phase 5A — Liste paginée, recherche, filtres, CRUD, archivage, restauration, journalisation |
@@ -119,7 +133,8 @@ note « période sans données » sont couverts. Aucun commit n'a été effectu�
 | Module Dépenses (`/api/v1/expenses`) | `TESTED` | Phase 8A — Liste paginée, recherche, filtres, création, détails, modification, annulation motivée, références `EXP-…`, traçabilité, intégrité financière |
 | Module Dashboard (`/api/v1/dashboard/*`) | `TESTED` | Phase 9B — Résumé membres/événements/finances, graphiques par devise, activités récentes, événements à venir, périodes UTC, permissions partielles, montants décimaux exacts |
 | Module Rapports PDF (`/api/v1/reports/financial/pdf`) | `TESTED` | Phase 10A — Rapport financier A4 par devise, période validée, répartitions par catégorie, solde exact, détails optionnels, permission `reports.financial.export`, traçabilité, PDF généré en mémoire |
-| Autres CRUD métier | `NOT_STARTED` | Gestion des utilisateurs, paramètres et référentiels non exposés |
+| Module Administration des utilisateurs (`/api/v1/users`) | `TESTED` | Phase 11A — Liste paginée, recherche, filtres rôle/activation, création, détails, modification, attribution de rôles contrôlée, activation/désactivation, protection du dernier administrateur, révocation des tokens, traçabilité |
+| Autres CRUD métier | `NOT_STARTED` | Paramètres et référentiels non exposés |
 
 ### Routes disponibles
 
@@ -128,6 +143,13 @@ GET  /api/v1/health                  (public, throttle 60/min)
 POST /api/v1/auth/login              (public, throttle 5/min) → 200 / 401 / 403 / 422 / 429
 POST /api/v1/auth/logout             (auth:sanctum + compte actif, throttle 60/min) → 200 / 401
 GET  /api/v1/auth/me                 (auth:sanctum + compte actif, throttle 60/min) → 200 / 401 / 403
+GET  /api/v1/users                   (auth:sanctum + actif + users.view) → 200 / 401 / 403 / 422
+POST /api/v1/users                   (auth:sanctum + actif + users.create) → 201 / 401 / 403 / 422
+GET  /api/v1/users/roles             (auth:sanctum + actif + users.manage_roles) → 200 / 401 / 403
+GET  /api/v1/users/{user}            (auth:sanctum + actif + users.view) → 200 / 401 / 403 / 404
+PUT  /api/v1/users/{user}            (auth:sanctum + actif + users.update) → 200 / 401 / 403 / 404 / 422
+PUT  /api/v1/users/{user}/roles      (auth:sanctum + actif + users.manage_roles) → 200 / 401 / 403 / 404 / 409 / 422
+PATCH /api/v1/users/{user}/status    (auth:sanctum + actif + users.deactivate) → 200 / 401 / 403 / 404 / 409 / 422
 GET  /api/v1/members                 (auth:sanctum + actif + members.view) → 200 / 401 / 403 / 422
 POST /api/v1/members                 (auth:sanctum + actif + members.create) → 201 / 401 / 403 / 422
 GET  /api/v1/members/{member}        (auth:sanctum + actif + members.view) → 200 / 401 / 403 / 404
@@ -249,6 +271,7 @@ Le tableau ci-dessous reflète l'état réel de chaque module.
 | Module | Fondations DB | Backend API | Frontend | Intégration | Tests métier |
 |---|---|---|---|---|---|
 | Authentification / utilisateurs | `TESTED` | `TESTED` | `TESTED` (Phase 4B) | `TESTED` (Phase 4A/4B) | `TESTED` |
+| Administration des utilisateurs | `TESTED` (schéma existant) | `TESTED` (Phase 11A) | `NOT_STARTED` (Phase 11B) | `NOT_STARTED` | `TESTED` (26 tests API `UserTest`) |
 | Fidèles | `TESTED` | `TESTED` (Phase 5A) | `TESTED` (Phase 5B) | `IMPLEMENTED` (câblage API réel, test émulateur à faire) | `TESTED` (20 tests API + tests unitaires/widgets Flutter) |
 | Événements | `TESTED` | `TESTED` (Phase 6A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (14 tests API `EventTest`) |
 | Contributions | `TESTED` | `TESTED` (Phase 7A) | `TESTED` (Phase 7B) | `IMPLEMENTED` (câblage `/api/v1/contributions`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 24 tests unitaires/widgets Flutter) |
@@ -278,6 +301,9 @@ métier complet.
 | `php artisan test` (Phase 9B) | 131 tests, 1353 assertions, tous réussis (aucune régression) |
 | `php artisan test --filter=FinancialReportTest` (Phase 10A) | 17 tests, 93 assertions, tous réussis |
 | `php artisan test` (Phase 10A) | 148 tests, 1446 assertions, tous réussis (aucune régression) |
+| `php artisan test --filter=UserTest` (Phase 11A) | 26 tests, 135 assertions, tous réussis |
+| `php artisan test` (Phase 11A) | 174 tests, 1581 assertions, tous réussis (aucune régression) |
+| `php vendor/bin/pint --test` (fichiers Phase 11A) | Réussi sur les 12 fichiers créés/modifiés |
 | `php vendor/bin/pint --test` (fichiers Phase 10A) | Réussi sur les 7 fichiers créés/modifiés |
 | Génération PDF de contrôle (Phase 10A) | PDF A4 multi-devises généré hors tests (42 322 octets, 3 pages) ; template du rapport contrôlé visuellement via son rendu HTML (en-tête, métadonnées, tableaux, totaux, détails) |
 | `php vendor/bin/pint --test` (fichiers Phase 9B) | Réussi sur les 10 fichiers créés/modifiés ; des alertes de formatage préexistantes restent sur certains fichiers des phases Membres/Événements |
@@ -366,10 +392,47 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
   n'est autorisé via l'API.
 - URL d'hébergement de l'API de démonstration.
 - Politique de mot de passe des comptes de démonstration.
+- Règles d'administration des utilisateurs (Phase 11A) : email obligatoire à la
+  création tant que la connexion utilise l'email, mot de passe de 8 caractères
+  minimum, attribution d'un rôle limitée aux rôles dont les permissions sont
+  déjà détenues par l'acteur, blocage de la modification de ses propres rôles et
+  protection du dernier administrateur actif. Ces règles sont implémentées et
+  restent à valider par le propriétaire.
 
 ---
 
 ## 8. Prochaine étape recommandée
+
+**Phase 11A — Backend Laravel de l'administration des utilisateurs : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 26 tests `UserTest`, suite complète 174 tests réussis, Pint réussi). Validation explicite du propriétaire requise avant de démarrer la Phase 11B (frontend Flutter).**
+
+Notes Phase 11A :
+- Endpoints ajoutés : `GET/POST /api/v1/users`, `GET /api/v1/users/roles`,
+  `GET/PUT /api/v1/users/{user}`, `PUT /api/v1/users/{user}/roles` et
+  `PATCH /api/v1/users/{user}/status`.
+- Permissions existantes réutilisées sans nouveau système : `users.view`,
+  `users.create`, `users.update`, `users.deactivate`, `users.manage_roles`.
+  Aucun seeder ni migration n'a été modifié.
+- Liste paginée avec recherche sur `name`, `username`, `email`, `phone`, filtres
+  `role` et `is_active`, tri contrôlé et `per_page` limité à 100.
+- Création : email obligatoire (le login actuel est par email), `username`
+  facultatif unique, mot de passe haché, rôles existants obligatoires.
+- Modification : nom, identifiant, email, téléphone et mot de passe ; les rôles
+  et le statut passent par leurs endpoints dédiés.
+- Attribution des rôles : rôles existants obligatoires, modification de ses
+  propres rôles interdite (`SELF_ROLE_CHANGE_FORBIDDEN`), attribution limitée aux
+  rôles dont toutes les permissions sont détenues par l'acteur
+  (`ROLE_NOT_ASSIGNABLE`), dernier administrateur actif protégé
+  (`LAST_ADMIN_PROTECTED`).
+- Désactivation logique via `is_active`, révocation de tous les tokens Sanctum du
+  compte, historique conservé.
+- Aucun mot de passe ni hash dans les réponses ou les journaux d'activité.
+  Actions tracées : `user.created`, `user.updated`, `user.roles_updated`,
+  `user.activated`, `user.deactivated`.
+- Tests : 26 tests `UserTest` (liste, refus de permission, détails, création,
+  validations, rôles inexistants, élévation de privilèges, auto-attribution,
+  modification, rôles, activation/désactivation, dernier administrateur,
+  absence de mot de passe).
+- Aucun fichier Flutter, aucune migration et aucun commit.
 
 **Phase 10B — Frontend Flutter des rapports financiers PDF : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 45 tests `test/features/reports`, 19 tests routeur, `flutter analyze --no-pub` sans erreur, 247 tests complets réussis pour 5 échecs préexistants dans `test/features/events/`). Validation manuelle sur LDPlayer et validation explicite du propriétaire requises avant de déclarer la phase `COMPLETED`.**
 
