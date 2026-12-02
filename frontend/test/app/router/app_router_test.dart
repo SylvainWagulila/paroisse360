@@ -14,7 +14,10 @@ import 'package:paroisse360/features/contributions/data/models/contribution_mode
 import 'package:paroisse360/features/contributions/data/repositories/contribution_repository_impl.dart';
 import 'package:paroisse360/features/contributions/presentation/pages/contribution_list_page.dart';
 import 'package:paroisse360/features/contributions/presentation/providers/contribution_providers.dart';
+import 'package:paroisse360/features/dashboard/data/models/dashboard_model.dart';
+import 'package:paroisse360/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:paroisse360/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:paroisse360/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:paroisse360/features/events/data/models/event_model.dart';
 import 'package:paroisse360/features/events/data/repositories/event_repository_impl.dart';
 import 'package:paroisse360/features/events/presentation/pages/event_list_page.dart';
@@ -151,6 +154,75 @@ class _FakeExpenseRepository implements ExpenseRepository {
       throw const ApiException(message: 'Non configuré');
 }
 
+class _FakeDashboardRepository implements DashboardRepository {
+  @override
+  Future<DashboardSummaryModel> summary(DashboardFilterParams params) async =>
+      const DashboardSummaryModel(
+        period: DashboardPeriodInfo(
+          key: DashboardPeriodKey.currentMonth,
+          start: '2026-12-01T00:00:00+00:00',
+          end: '2026-12-31T23:59:59+00:00',
+        ),
+        access: DashboardAccess(
+          members: true,
+          events: true,
+          contributions: true,
+          expenses: true,
+        ),
+        members: DashboardMembersSummary(
+          total: 12,
+          active: 10,
+          archived: 2,
+          newInPeriod: 1,
+        ),
+        events: DashboardEventsSummary(
+          upcoming: 2,
+          inPeriod: 3,
+          planned: 2,
+          inProgress: 1,
+          finished: 0,
+          cancelled: 0,
+        ),
+      );
+
+  @override
+  Future<DashboardChartsModel> charts(
+    DashboardFilterParams params, {
+    String? groupBy,
+  }) async =>
+      const DashboardChartsModel(
+        period: DashboardPeriodInfo(
+          key: DashboardPeriodKey.currentMonth,
+          start: '2026-12-01T00:00:00+00:00',
+          end: '2026-12-31T23:59:59+00:00',
+        ),
+        groupBy: DashboardGroupBy.day,
+        access: DashboardAccess(
+          members: true,
+          events: true,
+          contributions: true,
+          expenses: true,
+        ),
+        currencies: [],
+        hasData: false,
+      );
+
+  @override
+  Future<DashboardRecentActivitiesModel> recentActivities({
+    int limit = 5,
+  }) async =>
+      const DashboardRecentActivitiesModel(
+        canViewContributions: true,
+        canViewExpenses: true,
+      );
+
+  @override
+  Future<DashboardUpcomingEventsModel> upcomingEvents({
+    int limit = 5,
+  }) async =>
+      const DashboardUpcomingEventsModel(events: []);
+}
+
 const _fullAccessUser = AuthUser(
   id: 10,
   name: 'Curé Admin',
@@ -184,6 +256,7 @@ Future<ProviderContainer> _pumpApp(
         _FakeContributionRepository(),
       ),
       expenseRepositoryProvider.overrideWithValue(_FakeExpenseRepository()),
+      dashboardRepositoryProvider.overrideWithValue(_FakeDashboardRepository()),
     ],
   );
   addTearDown(container.dispose);
@@ -384,6 +457,55 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(FinancesPage.contributionsCardKey), findsOneWidget);
         expect(find.byKey(FinancesPage.expensesCardKey), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Phase 9C — aucune icône dans la barre inférieure et aucun bouton retour sur Membres et Activités',
+      (tester) async {
+        await _pumpApp(tester, AuthState.authenticated(_fullAccessUser));
+        await tester.pumpAndSettle();
+
+        // Barre inférieure purement typographique (aucune icône)
+        final bottomNavFinder = find.byKey(MainShellScaffold.bottomNavKey);
+        expect(bottomNavFinder, findsOneWidget);
+        expect(
+          find.descendant(
+            of: bottomNavFinder,
+            matching: find.byType(Icon),
+          ),
+          findsNothing,
+        );
+
+        // Onglet Membres : aucun bouton retour vers Dashboard
+        await tester.tap(find.byKey(MainShellScaffold.navMembersKey));
+        await tester.pumpAndSettle();
+        expect(find.byType(MemberListPage), findsOneWidget);
+        expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+
+        // Onglet Activités : aucun bouton retour vers Dashboard
+        await tester.tap(find.byKey(MainShellScaffold.navEventsKey));
+        await tester.pumpAndSettle();
+        expect(find.byType(EventListPage), findsOneWidget);
+        expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Phase 9C — action rapide depuis Accueil ouvre la création et revient sur Accueil',
+      (tester) async {
+        await _pumpApp(tester, AuthState.authenticated(_fullAccessUser));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Ajouter un membre'));
+        await tester.pumpAndSettle();
+        expect(find.byType(MemberCreatePage), findsOneWidget);
+        expect(find.byKey(MainShellScaffold.bottomNavKey), findsNothing);
+
+        await tester.tap(find.byIcon(Icons.close_rounded).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(DashboardPage), findsOneWidget);
+        expect(find.byKey(MainShellScaffold.bottomNavKey), findsOneWidget);
       },
     );
   });

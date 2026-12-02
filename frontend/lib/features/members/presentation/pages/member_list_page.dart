@@ -152,19 +152,6 @@ class _MemberListPageState extends ConsumerState<MemberListPage> {
                         ],
                       ),
                     ),
-                    // Bouton retour au dashboard
-                    IconButton(
-                      onPressed: () => context.go(AppRoutes.dashboard),
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.surfaceGlass,
-                        side: const BorderSide(color: AppColors.borderGlass),
-                      ),
-                      icon: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: AppColors.textOnDarkPrimary,
-                        size: 20,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -206,11 +193,9 @@ class _MemberListPageState extends ConsumerState<MemberListPage> {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: AppColors.lightSheetGradient,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(AppDimensions.radiusSheet),
-                    ),
+                    borderRadius: AppDimensions.borderRadiusSheet,
                     boxShadow: AppDimensions.floatingSheetShadow,
                   ),
                   child: _buildBody(context, listState, canCreate),
@@ -222,7 +207,7 @@ class _MemberListPageState extends ConsumerState<MemberListPage> {
       ),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
-              onPressed: () => context.go(AppRoutes.memberCreate),
+              onPressed: () => context.push(AppRoutes.memberCreate),
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.textOnDarkPrimary,
               icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -287,7 +272,7 @@ class _MemberListPageState extends ConsumerState<MemberListPage> {
           final member = listState.members[index];
           return MemberListCard(
             member: member,
-            onTap: () => context.go(AppRoutes.memberDetail(member.id)),
+            onTap: () => context.push(AppRoutes.memberDetail(member.id)),
           );
         },
       ),

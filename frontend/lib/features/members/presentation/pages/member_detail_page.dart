@@ -19,6 +19,14 @@ class MemberDetailPage extends ConsumerWidget {
 
   final int memberId;
 
+  void _navigateBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.members);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
@@ -75,7 +83,7 @@ class MemberDetailPage extends ConsumerWidget {
   Widget _loadingView(BuildContext context) {
     return Column(
       children: [
-        _AppBar(title: 'Fiche fidèle', onBack: () => context.go(AppRoutes.members)),
+        _AppBar(title: 'Fiche fidèle', onBack: () => _navigateBack(context)),
         const Expanded(
           child: Center(
             child: CircularProgressIndicator(color: AppColors.accent),
@@ -89,7 +97,7 @@ class MemberDetailPage extends ConsumerWidget {
     final message = err is ApiException ? err.message : 'Chargement impossible.';
     return Column(
       children: [
-        _AppBar(title: 'Fiche fidèle', onBack: () => context.go(AppRoutes.members)),
+        _AppBar(title: 'Fiche fidèle', onBack: () => _navigateBack(context)),
         Expanded(
           child: Container(
             width: double.infinity,
@@ -126,11 +134,11 @@ class MemberDetailPage extends ConsumerWidget {
       children: [
         _AppBar(
           title: 'Fiche fidèle',
-          onBack: () => context.go(AppRoutes.members),
+          onBack: () => _navigateBack(context),
           actions: [
             if (canUpdate && member.isActive)
               IconButton(
-                onPressed: () => context.go(AppRoutes.memberEdit(member.id)),
+                onPressed: () => context.push(AppRoutes.memberEdit(member.id)),
                 style: IconButton.styleFrom(
                   backgroundColor: AppColors.surfaceGlass,
                   side: const BorderSide(color: AppColors.borderGlass),

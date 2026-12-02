@@ -127,11 +127,9 @@ class FinancesPage extends ConsumerWidget {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: AppColors.lightSheetGradient,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(AppDimensions.radiusSheet),
-                    ),
+                    borderRadius: AppDimensions.borderRadiusSheet,
                     boxShadow: AppDimensions.floatingSheetShadow,
                   ),
                   child: SingleChildScrollView(

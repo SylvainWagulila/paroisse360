@@ -19,6 +19,14 @@ class EventDetailPage extends ConsumerWidget {
 
   final int eventId;
 
+  void _navigateBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.events);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).user;
@@ -80,7 +88,7 @@ class EventDetailPage extends ConsumerWidget {
       children: [
         _EventDetailAppBar(
           title: 'Détails de l\'événement',
-          onBack: () => context.go(AppRoutes.events),
+          onBack: () => _navigateBack(context),
         ),
         const Expanded(
           child: Center(
@@ -98,7 +106,7 @@ class EventDetailPage extends ConsumerWidget {
       children: [
         _EventDetailAppBar(
           title: 'Détails de l\'événement',
-          onBack: () => context.go(AppRoutes.events),
+          onBack: () => _navigateBack(context),
         ),
         Expanded(
           child: Container(
@@ -139,10 +147,10 @@ class EventDetailPage extends ConsumerWidget {
       children: [
         _EventDetailAppBar(
           title: 'Détails de l\'événement',
-          onBack: () => context.go(AppRoutes.events),
+          onBack: () => _navigateBack(context),
           trailing: (canUpdate && event.canBeModified)
               ? IconButton(
-                  onPressed: () => context.go(AppRoutes.eventEdit(event.id)),
+                  onPressed: () => context.push(AppRoutes.eventEdit(event.id)),
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.surfaceGlass,
                     side: const BorderSide(color: AppColors.borderGlass),
@@ -378,7 +386,7 @@ class EventDetailPage extends ConsumerWidget {
                           onPressed: actionState.isLoading
                               ? null
                               : () =>
-                                    context.go(AppRoutes.eventEdit(event.id)),
+                                    context.push(AppRoutes.eventEdit(event.id)),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: AppColors.textOnDarkPrimary,

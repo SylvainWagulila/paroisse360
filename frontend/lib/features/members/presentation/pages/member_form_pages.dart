@@ -66,7 +66,9 @@ class _MemberCreatePageState extends ConsumerState<MemberCreatePage> {
       return _ForbiddenFormScaffold(
         title: 'Nouveau fidèle',
         message: 'Vous n\'avez pas la permission de créer un fidèle.',
-        onBack: () => context.go(AppRoutes.members),
+        onBack: () => context.canPop()
+            ? context.pop()
+            : context.go(AppRoutes.members),
       );
     }
 
@@ -90,7 +92,9 @@ class _MemberCreatePageState extends ConsumerState<MemberCreatePage> {
                 child: Row(
                   children: [
                     IconButton(
-                      onPressed: () => context.go(AppRoutes.members),
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(AppRoutes.members),
                       style: IconButton.styleFrom(
                         backgroundColor: AppColors.surfaceGlass,
                         side: const BorderSide(color: AppColors.borderGlass),
@@ -431,7 +435,9 @@ class _MemberEditPageState extends ConsumerState<MemberEditPage> {
       return _ForbiddenFormScaffold(
         title: 'Modifier le fidèle',
         message: 'Vous n\'avez pas la permission de modifier ce fidèle.',
-        onBack: () => context.go(AppRoutes.memberDetail(widget.memberId)),
+        onBack: () => context.canPop()
+            ? context.pop()
+            : context.go(AppRoutes.memberDetail(widget.memberId)),
       );
     }
 
@@ -466,8 +472,9 @@ class _MemberEditPageState extends ConsumerState<MemberEditPage> {
                     ),
                     const SizedBox(height: AppDimensions.spaceLG),
                     ElevatedButton(
-                      onPressed: () =>
-                          context.go(AppRoutes.memberDetail(widget.memberId)),
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(AppRoutes.memberDetail(widget.memberId)),
                       child: const Text('Retour'),
                     ),
                   ],
@@ -489,8 +496,11 @@ class _MemberEditPageState extends ConsumerState<MemberEditPage> {
                     child: Row(
                       children: [
                         IconButton(
-                          onPressed: () =>
-                              context.go(AppRoutes.memberDetail(widget.memberId)),
+                          onPressed: () => context.canPop()
+                              ? context.pop()
+                              : context.go(
+                                  AppRoutes.memberDetail(widget.memberId),
+                                ),
                           style: IconButton.styleFrom(
                             backgroundColor: AppColors.surfaceGlass,
                             side: const BorderSide(color: AppColors.borderGlass),

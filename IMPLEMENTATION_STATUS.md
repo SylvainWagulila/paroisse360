@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 9B — Backend Dashboard et statistiques (`TESTED`) |
+| Phase actuelle | Phase 9C — Flutter Dashboard, intégration API & cohérence de navigation (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
 | Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend `NOT_STARTED`, autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B tests API Laravel ; Phase 5B/6B/7B/8B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses ; Dashboard frontend Phase 9C à câbler) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, autres modules métier `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B tests API Laravel ; Phase 5B/6B/7B/8B/9C câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses et Dashboard) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -216,7 +216,7 @@ fonctionnel de bout en bout.
 | Événements | `TESTED` | `TESTED` (Phase 6A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (14 tests API `EventTest`) |
 | Contributions | `TESTED` | `TESTED` (Phase 7A) | `TESTED` (Phase 7B) | `IMPLEMENTED` (câblage `/api/v1/contributions`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 24 tests unitaires/widgets Flutter) |
 | Dépenses | `TESTED` | `TESTED` (Phase 8A) | `TESTED` (Phase 8B) | `IMPLEMENTED` (câblage `/api/v1/expenses`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 19 tests unitaires/widgets Flutter) |
-| Dashboard / statistiques | `TESTED` | `TESTED` (Phase 9B) | `NOT_STARTED` (Phase 9C) | `NOT_STARTED` | `TESTED` (14 tests API `DashboardTest`) |
+| Dashboard / statistiques | `TESTED` | `TESTED` (Phase 9B) | `TESTED` (Phase 9C) | `IMPLEMENTED` (câblage `/api/v1/dashboard/*`, validation émulateur à faire) | `TESTED` (14 tests API `DashboardTest` + 11 tests Flutter `dashboard`) |
 | Rapports financiers PDF | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` | `NOT_STARTED` |
 
 `TESTED` sur les fondations DB signifie : migrations, contraintes, relations,
@@ -249,7 +249,8 @@ métier complet.
 | Logout token revocation | Token courant révoqué, token secondaire conservé |
 | Tests authentification/auth (Phase 4A) | Login valide/récupération token, identifiants invalides, compte inactif, validation, rate limit, logout/révocation, me, autorisation, compte inactif protégé |
 | Phase 4B — Frontend Flutter auth | `TESTED` | Token sécurisé, bootstrap `/auth/me`, splash de marque, login, session-check, dashboard, 401 global, logout ; 68 tests Flutter réussis |
-| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 8B) |
+| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 9C) |
+| `flutter test --no-pub test/app/router test/features/dashboard test/features/members test/features/contributions test/features/expenses` | `TESTED` | 121 tests, 100 % réussis (Phase 9C : routeur/tabs, Dashboard modèles/widgets, Membres, Contributions, Dépenses) |
 | `flutter test --no-pub test/features/expenses` | `TESTED` | 19 tests, 100 % réussis (Phase 8B : modèles, formatage financier, repository, providers, UI, Success Screen) |
 | `flutter test --no-pub test/features/contributions` | `TESTED` | 24 tests, 100 % réussis (Phase 7B : modèles, formatage financier, repository, providers, UI, Success Screen) |
 | `flutter test --no-pub` (frontend complet) | `IN_PROGRESS` | 167 tests réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 7B) |
@@ -320,6 +321,16 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
 ---
 
 ## 8. Prochaine étape recommandée
+
+**Phase 9C — Flutter Dashboard, intégration API & cohérence de navigation : IMPLÉMENTÉ ET TESTÉ (`TESTED`, `flutter analyze --no-pub` sans erreur, 121 tests Flutter réussis sur routeur, Dashboard, Membres, Contributions et Dépenses). Validation manuelle sur émulateur/LDPlayer et validation explicite du propriétaire requises avant de déclarer la phase `COMPLETED`.**
+
+Notes Phase 9C :
+- Dashboard réel connecté aux 4 endpoints Phase 9B (`GET /api/v1/dashboard/summary`, `charts`, `recent-activities`, `upcoming-events`) via `DashboardRemoteDataSource`, `DashboardRepositoryImpl` et `DashboardNotifier` (`dashboardProvider`).
+- Ségrégation stricte des devises (`USD` et `CDF`) via un sélecteur dédié sans aucune addition ni conversion inter-devises, avec formatage décimal exact (`DashboardAmountFormatter`).
+- Graphique d'évolution `fl_chart` (`_ParoisseSplineChart`) avec regroupement adaptatif (`day` / `month`), infobulle tactile et état vide explicite.
+- Filtres de période (`current_month`, `previous_month`, `current_year`, `custom` borné à 366 jours), pull-to-refresh, actions rapides permissionnées (`context.push(...)`), prochains événements et opérations récentes.
+- Ajustement visuel de `ParoisseBottomNav` (navigation purement typographique sans icônes, hauteur `68dp`, fond dégradé bleu pétrole continu, point blanc `4.5dp` sous l'onglet actif `14sp w600`) et feuilles claires arrondies en bas (`Radius.circular(28)`) sur les 4 onglets.
+- Suppression des boutons retour vers le Dashboard sur les pages racines `MemberListPage` et `EventListPage`, et retour contextuel (`context.canPop() ? context.pop() : context.go(...)`) sur les pages secondaires Membres et Événements.
 
 **Phase 9B — Backend Dashboard et statistiques : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 14 tests `DashboardTest`, suite complète 131 tests réussis, Pint réussi). Validation explicite du propriétaire requise avant de déclarer la phase `COMPLETED` et avant de démarrer la Phase 9C (Frontend Dashboard).**
 

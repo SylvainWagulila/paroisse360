@@ -12,21 +12,17 @@ class ParoisseNavDestination {
   const ParoisseNavDestination({
     required this.branchIndex,
     required this.label,
-    required this.icon,
-    required this.activeIcon,
     required this.itemKey,
   });
 
   final int branchIndex;
   final String label;
-  final IconData icon;
-  final IconData activeIcon;
   final Key itemKey;
 }
 
-/// Coquille principale de navigation (Phase 9A) affichant la barre inférieure
-/// persistante sur les 4 destinations principales : Accueil, Membres, Activités
-/// et Finances.
+/// Coquille principale de navigation (Phase 9A / 9C) affichant la barre
+/// inférieure purement typographique sur les 4 destinations principales :
+/// Accueil, Membres, Activités et Finances.
 class MainShellScaffold extends ConsumerWidget {
   const MainShellScaffold({
     super.key,
@@ -54,54 +50,53 @@ class MainShellScaffold extends ConsumerWidget {
       const ParoisseNavDestination(
         branchIndex: 0,
         label: 'Accueil',
-        icon: Icons.home_outlined,
-        activeIcon: Icons.home_rounded,
         itemKey: navHomeKey,
       ),
       if (canViewMembers)
         const ParoisseNavDestination(
           branchIndex: 1,
           label: 'Membres',
-          icon: Icons.people_alt_outlined,
-          activeIcon: Icons.people_alt_rounded,
           itemKey: navMembersKey,
         ),
       if (canViewEvents)
         const ParoisseNavDestination(
           branchIndex: 2,
           label: 'Activités',
-          icon: Icons.event_available_outlined,
-          activeIcon: Icons.event_available_rounded,
           itemKey: navEventsKey,
         ),
       if (canViewFinances)
         const ParoisseNavDestination(
           branchIndex: 3,
           label: 'Finances',
-          icon: Icons.account_balance_wallet_outlined,
-          activeIcon: Icons.account_balance_wallet_rounded,
           itemKey: navFinancesKey,
         ),
     ];
 
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: ParoisseBottomNav(
-        key: bottomNavKey,
-        destinations: destinations,
-        currentBranchIndex: navigationShell.currentIndex,
-        onSelectBranch: (branchIndex) {
-          navigationShell.goBranch(
-            branchIndex,
-            initialLocation: branchIndex == navigationShell.currentIndex,
-          );
-        },
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: AppColors.screenBackgroundGradient,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: navigationShell,
+        bottomNavigationBar: ParoisseBottomNav(
+          key: bottomNavKey,
+          destinations: destinations,
+          currentBranchIndex: navigationShell.currentIndex,
+          onSelectBranch: (branchIndex) {
+            navigationShell.goBranch(
+              branchIndex,
+              initialLocation: branchIndex == navigationShell.currentIndex,
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-/// Barre de navigation inférieure conforme au Design System Paroisse360.
+/// Barre de navigation inférieure purement typographique conforme au Design
+/// System Paroisse360.
 class ParoisseBottomNav extends StatelessWidget {
   const ParoisseBottomNav({
     super.key,
@@ -118,10 +113,7 @@ class ParoisseBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(
-          top: BorderSide(color: AppColors.borderGlass, width: 1.0),
-        ),
+        gradient: AppColors.screenBackgroundGradient,
       ),
       child: SafeArea(
         top: false,
@@ -178,34 +170,27 @@ class _BottomNavItem extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppDimensions.spaceXS,
-              vertical: 6.0,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  isActive ? destination.activeIcon : destination.icon,
-                  size: 22,
-                  color: color,
-                ),
-                const SizedBox(height: 3),
                 Text(
                   destination.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 12,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontSize: 14,
                         fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
                         color: color,
-                        height: 1.15,
+                        height: 1.2,
                       ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 6),
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  width: 4,
-                  height: 4,
+                  width: 4.5,
+                  height: 4.5,
                   decoration: BoxDecoration(
                     color: isActive
                         ? AppColors.textOnDarkPrimary

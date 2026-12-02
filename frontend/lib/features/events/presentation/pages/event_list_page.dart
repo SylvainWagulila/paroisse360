@@ -119,7 +119,7 @@ class _EventListPageState extends ConsumerState<EventListPage> {
     return Scaffold(
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
-              onPressed: () => context.go(AppRoutes.eventCreate),
+              onPressed: () => context.push(AppRoutes.eventCreate),
               backgroundColor: AppColors.accent,
               foregroundColor: AppColors.primaryDark,
               icon: const Icon(Icons.add_rounded),
@@ -147,19 +147,6 @@ class _EventListPageState extends ConsumerState<EventListPage> {
                 ),
                 child: Row(
                   children: [
-                    IconButton(
-                      onPressed: () => context.go(AppRoutes.dashboard),
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.surfaceGlass,
-                        side: const BorderSide(color: AppColors.borderGlass),
-                      ),
-                      icon: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: AppColors.textOnDarkPrimary,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: AppDimensions.spaceMD),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,17 +318,13 @@ class _EventListPageState extends ConsumerState<EventListPage> {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: AppColors.lightSheetGradient,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(AppDimensions.radiusSheet),
-                    ),
+                    borderRadius: AppDimensions.borderRadiusSheet,
                     boxShadow: AppDimensions.floatingSheetShadow,
                   ),
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(AppDimensions.radiusSheet),
-                    ),
+                    borderRadius: AppDimensions.borderRadiusSheet,
                     child: _buildBody(listState, hasSearchOrFilters),
                   ),
                 ),
@@ -420,7 +403,7 @@ class _EventListPageState extends ConsumerState<EventListPage> {
           final event = listState.events[index];
           return EventListCard(
             event: event,
-            onTap: () => context.go(AppRoutes.eventDetail(event.id)),
+            onTap: () => context.push(AppRoutes.eventDetail(event.id)),
           );
         },
       ),

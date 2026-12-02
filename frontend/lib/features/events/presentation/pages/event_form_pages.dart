@@ -149,7 +149,9 @@ class _EventCreatePageState extends ConsumerState<EventCreatePage> {
       return _ForbiddenEventFormScaffold(
         title: 'Nouvel événement',
         message: 'Vous n\'avez pas la permission de créer un événement.',
-        onBack: () => context.go(AppRoutes.events),
+        onBack: () => context.canPop()
+            ? context.pop()
+            : context.go(AppRoutes.events),
       );
     }
 
@@ -158,7 +160,9 @@ class _EventCreatePageState extends ConsumerState<EventCreatePage> {
       submitLabel: 'Créer l\'événement',
       formKey: _formKey,
       formState: formState,
-      onBack: () => context.go(AppRoutes.events),
+      onBack: () => context.canPop()
+          ? context.pop()
+          : context.go(AppRoutes.events),
       onSubmit: _submit,
       titleCtrl: _titleCtrl,
       locationCtrl: _locationCtrl,
@@ -339,7 +343,9 @@ class _EventEditPageState extends ConsumerState<EventEditPage> {
       return _ForbiddenEventFormScaffold(
         title: 'Modifier l\'événement',
         message: 'Vous n\'avez pas la permission de modifier cet événement.',
-        onBack: () => context.go(AppRoutes.eventDetail(widget.eventId)),
+        onBack: () => context.canPop()
+            ? context.pop()
+            : context.go(AppRoutes.eventDetail(widget.eventId)),
       );
     }
 
@@ -360,7 +366,9 @@ class _EventEditPageState extends ConsumerState<EventEditPage> {
       error: (err, _) => _ForbiddenEventFormScaffold(
         title: 'Modifier l\'événement',
         message: err is ApiException ? err.message : 'Chargement impossible.',
-        onBack: () => context.go(AppRoutes.events),
+        onBack: () => context.canPop()
+            ? context.pop()
+            : context.go(AppRoutes.events),
       ),
       data: (event) {
         if (event.isCancelled) {
@@ -368,7 +376,9 @@ class _EventEditPageState extends ConsumerState<EventEditPage> {
             title: 'Modification impossible',
             message:
                 'Un événement annulé ne peut plus être modifié.',
-            onBack: () => context.go(AppRoutes.eventDetail(event.id)),
+            onBack: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRoutes.eventDetail(event.id)),
           );
         }
 
@@ -379,7 +389,9 @@ class _EventEditPageState extends ConsumerState<EventEditPage> {
           submitLabel: 'Enregistrer les modifications',
           formKey: _formKey,
           formState: formState,
-          onBack: () => context.go(AppRoutes.eventDetail(widget.eventId)),
+          onBack: () => context.canPop()
+            ? context.pop()
+            : context.go(AppRoutes.eventDetail(widget.eventId)),
           onSubmit: _submit,
           titleCtrl: _titleCtrl,
           locationCtrl: _locationCtrl,

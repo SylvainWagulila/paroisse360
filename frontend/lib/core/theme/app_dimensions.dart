@@ -19,7 +19,7 @@ abstract final class AppDimensions {
   static const double minTouchTarget = 48.0;
   static const double buttonHeight = 52.0;
   static const double inputHeight = 52.0;
-  static const double bottomNavHeight = 64.0;
+  static const double bottomNavHeight = 68.0;
   static const double avatarSize = 40.0;
 
   // Rayons d'arrondi
