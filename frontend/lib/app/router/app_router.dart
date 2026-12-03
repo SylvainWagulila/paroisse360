@@ -24,6 +24,9 @@ import '../../features/members/presentation/pages/member_list_page.dart';
 import '../../features/reports/presentation/pages/financial_report_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/splash/presentation/providers/splash_providers.dart';
+import '../../features/users/presentation/pages/user_detail_page.dart';
+import '../../features/users/presentation/pages/user_form_pages.dart';
+import '../../features/users/presentation/pages/user_list_page.dart';
 import '../../shared/widgets/paroisse_success_screen.dart';
 import '../widgets/main_shell_scaffold.dart';
 import 'auth_redirect.dart';
@@ -302,6 +305,42 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'reports',
         pageBuilder: (context, state) =>
             _fadePage(state, const FinancialReportPage()),
+      ),
+      // ── Module Administration des utilisateurs ────────────────────────────
+      // `/admin/users/create` doit précéder `/admin/users/:id`.
+      GoRoute(
+        path: AppRoutes.users,
+        name: 'users',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const UserListPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.userCreate,
+        name: 'userCreate',
+        pageBuilder: (context, state) =>
+            _fadePage(state, const UserCreatePage()),
+      ),
+      GoRoute(
+        path: '/admin/users/:id',
+        name: 'userDetail',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, UserDetailPage(userId: id));
+        },
+      ),
+      GoRoute(
+        path: '/admin/users/:id/edit',
+        name: 'userEdit',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null) {
+            return _fadePage(state, const _NotFoundPage());
+          }
+          return _fadePage(state, UserEditPage(userId: id));
+        },
       ),
     ],
     errorBuilder: (context, state) => _RouteErrorPage(

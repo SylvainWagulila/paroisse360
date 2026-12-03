@@ -34,6 +34,10 @@ import 'package:paroisse360/features/members/presentation/pages/member_list_page
 import 'package:paroisse360/features/members/presentation/providers/member_providers.dart';
 import 'package:paroisse360/features/reports/presentation/pages/financial_report_page.dart';
 import 'package:paroisse360/features/splash/presentation/providers/splash_providers.dart';
+import 'package:paroisse360/features/users/data/models/user_model.dart';
+import 'package:paroisse360/features/users/data/repositories/user_repository_impl.dart';
+import 'package:paroisse360/features/users/presentation/pages/user_list_page.dart';
+import 'package:paroisse360/features/users/presentation/providers/user_providers.dart';
 
 import '../../helpers/auth_test_doubles.dart';
 
@@ -155,6 +159,40 @@ class _FakeExpenseRepository implements ExpenseRepository {
       throw const ApiException(message: 'Non configuré');
 }
 
+class _FakeUserRepository implements UserRepository {
+  @override
+  Future<UserPage> list(UserListParams params) async => const UserPage(
+    users: [],
+    currentPage: 1,
+    lastPage: 1,
+    total: 0,
+    perPage: 20,
+  );
+
+  @override
+  Future<List<UserRoleOption>> roles() async => const [];
+
+  @override
+  Future<UserModel> show(int id) async =>
+      throw const ApiException(message: 'Introuvable', statusCode: 404);
+
+  @override
+  Future<UserModel> create(Map<String, dynamic> data) async =>
+      throw const ApiException(message: 'Non configuré');
+
+  @override
+  Future<UserModel> update(int id, Map<String, dynamic> data) async =>
+      throw const ApiException(message: 'Non configuré');
+
+  @override
+  Future<UserModel> updateRoles(int id, List<String> roles) async =>
+      throw const ApiException(message: 'Non configuré');
+
+  @override
+  Future<UserModel> updateStatus(int id, {required bool isActive}) async =>
+      throw const ApiException(message: 'Non configuré');
+}
+
 class _FakeDashboardRepository implements DashboardRepository {
   @override
   Future<DashboardSummaryModel> summary(DashboardFilterParams params) async =>
@@ -240,6 +278,7 @@ const _fullAccessUser = AuthUser(
     'expenses.view',
     'expenses.create',
     'reports.financial.export',
+    'users.view',
   ],
 );
 
@@ -259,6 +298,7 @@ Future<ProviderContainer> _pumpApp(
       ),
       expenseRepositoryProvider.overrideWithValue(_FakeExpenseRepository()),
       dashboardRepositoryProvider.overrideWithValue(_FakeDashboardRepository()),
+      userRepositoryProvider.overrideWithValue(_FakeUserRepository()),
     ],
   );
   addTearDown(container.dispose);
@@ -577,6 +617,27 @@ void main() {
 
         await tester.tap(find.byIcon(Icons.close_rounded).first);
         await tester.pumpAndSettle();
+        expect(find.byType(DashboardPage), findsOneWidget);
+        expect(find.byKey(MainShellScaffold.bottomNavKey), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Phase 11B — action rapide Utilisateurs ouvre l’administration et revient',
+      (tester) async {
+        await _pumpApp(tester, AuthState.authenticated(_fullAccessUser));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Utilisateurs'), findsOneWidget);
+        await tester.tap(find.text('Utilisateurs'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(UserListPage), findsOneWidget);
+        expect(find.byKey(MainShellScaffold.bottomNavKey), findsNothing);
+
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+        await tester.pumpAndSettle();
+
         expect(find.byType(DashboardPage), findsOneWidget);
         expect(find.byKey(MainShellScaffold.bottomNavKey), findsOneWidget);
       },

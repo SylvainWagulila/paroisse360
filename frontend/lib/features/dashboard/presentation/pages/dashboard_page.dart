@@ -276,6 +276,18 @@ class DashboardPage extends ConsumerWidget {
   ) {
     final items = <DashboardQuickActionItem>[];
 
+    if (user.hasPermission('users.view')) {
+      items.add(
+        DashboardQuickActionItem(
+          label: 'Utilisateurs',
+          icon: Icons.manage_accounts_outlined,
+          color: AppColors.secondary,
+          bgColor: AppColors.infoBgSubtle,
+          onTap: () => context.push(AppRoutes.users),
+        ),
+      );
+    }
+
     if (user.hasPermission('members.create')) {
       items.add(
         DashboardQuickActionItem(

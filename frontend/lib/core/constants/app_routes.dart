@@ -38,4 +38,11 @@ abstract final class AppRoutes {
 
   // Module Rapports financiers PDF
   static const String reports = '/reports';
+
+  // Module Administration des utilisateurs
+  static const String users = '/admin/users';
+  static const String userCreate = '/admin/users/create';
+
+  static String userDetail(int id) => '/admin/users/$id';
+  static String userEdit(int id) => '/admin/users/$id/edit';
 }

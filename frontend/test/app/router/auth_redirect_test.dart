@@ -138,6 +138,36 @@ void main() {
       );
     });
 
+    test('protège les routes d’administration des utilisateurs', () {
+      final auth = AuthState.authenticated(testUser);
+      const authAdmin = AuthState.unauthenticated();
+
+      expect(
+        resolveAuthRedirect(
+          location: AppRoutes.users,
+          auth: auth,
+          splashCompleted: true,
+        ),
+        isNull,
+      );
+      expect(
+        resolveAuthRedirect(
+          location: AppRoutes.userDetail(42),
+          auth: auth,
+          splashCompleted: true,
+        ),
+        isNull,
+      );
+      expect(
+        resolveAuthRedirect(
+          location: AppRoutes.userCreate,
+          auth: authAdmin,
+          splashCompleted: true,
+        ),
+        AppRoutes.login,
+      );
+    });
+
     test('redirige un utilisateur non connecté vers la connexion', () {
       const auth = AuthState.unauthenticated();
 

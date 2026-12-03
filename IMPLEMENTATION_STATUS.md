@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 2 décembre 2026
-**Version du suivi :** 2.3
+**Version du suivi :** 2.4
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,13 +10,13 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 11A — Backend Laravel de l'administration des utilisateurs (`TESTED`) |
+| Phase actuelle | Phase 11B — Frontend Flutter de l'administration des utilisateurs (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
 | Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, administration des utilisateurs backend `TESTED` (Phase 11A), autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), administration des utilisateurs `NOT_STARTED` (Phase 11B), autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard et Rapports PDF) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
-| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier ; parcours rapports PDF Phase 10B à valider sur LDPlayer |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), administration des utilisateurs Phase 11B `TESTED` (validation manuelle à exécuter), autres modules métier `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A/11A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B/11B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard, Rapports PDF et Utilisateurs) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `TESTED` (Phase 11B, 50 tests unitaires/widgets + 2 tests routeur) ; autres modules `NOT_STARTED` |
+| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier ; parcours rapports PDF Phase 10B et utilisateurs Phase 11B à valider sur LDPlayer |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
 `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec
@@ -100,6 +100,19 @@ propres rôles est interdite. Le dernier administrateur actif ne peut être ni
 désactivé ni privé de son rôle (`LAST_ADMIN_PROTECTED`). La désactivation révoque
 les tokens Sanctum. Les actions sont tracées dans `activity_logs`. Aucune
 migration, aucun fichier Flutter et aucun commit n'ont été ajoutés.
+
+Phase 11B a intégré l'administration des utilisateurs dans Flutter sans modifier
+le backend : liste paginée avec recherche debouncée, filtres rôle/activation et
+tri, fiche détaillée, création, modification, attribution des rôles via une
+feuille dédiée et activation/désactivation avec confirmation. Les écrans
+`/admin/users`, `/admin/users/create`, `/admin/users/:id` et
+`/admin/users/:id/edit` réutilisent le client Dio, le design system et les
+composants partagés existants. L'accès est exposé par une action rapide
+« Utilisateurs » du Dashboard, visible avec `users.view`, sans nouvel onglet de
+navigation. Le référentiel des rôles n'est chargé que si `users.manage_roles`
+est accordée, la modification de ses propres rôles est masquée côté UI
+(`SELF_ROLE_CHANGE_FORBIDDEN`) et le backend reste l'autorité pour toutes les
+permissions. Aucune donnée fictive, aucun commit.
 
 ---
 
@@ -221,15 +234,16 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 |---|---|---|
 | Initialisation Flutter Android | `TESTED` | Flutter 3.50.0, Dart 3.14.0, package `com.paroisse360.paroisse360` |
 | Dépendances | `TESTED` | `flutter pub get` réussi |
-| Architecture feature-first | `TESTED` | `app/`, `core/`, `shared/`, `features/auth/`, `features/dashboard/`, `features/members/`, `features/splash/`, `features/finances/`, `features/reports/` |
+| Architecture feature-first | `TESTED` | `app/`, `core/`, `shared/`, `features/auth/`, `features/dashboard/`, `features/members/`, `features/splash/`, `features/finances/`, `features/reports/`, `features/users/` |
 | Design System (thème) | `TESTED` | Couleurs, typographie Plus Jakarta Sans, espacements, rayons, thème Material 3 |
-| Navigation GoRouter | `TESTED` | Route initiale `/splash` ; garde auth étendue à `/members/*`, `/finances`, `/contributions*`, `/expenses*`, `/reports` (`auth_redirect.dart`) |
+| Navigation GoRouter | `TESTED` | Route initiale `/splash` ; garde auth étendue à `/members/*`, `/finances`, `/contributions*`, `/expenses*`, `/reports`, `/admin/users*` (`auth_redirect.dart`) |
 | Splash animé de marque | `IMPLEMENTED` | `ParoisseSplashScreen`, `SplashPage`, provider `splashCompletedProvider` |
 | Écran de vérification de session | `IMPLEMENTED` | `SessionCheckPage`, bootstrap `/auth/me`, retry, logout |
 | Écran de connexion | `IMPLEMENTED` | `LoginPage`, validation, gestion erreurs, appel controller |
 | Dashboard provisoire | `TESTED` | Profil, rôles, permissions, accès rapide module Fidèles (`members.view`), logout |
 | Module Fidèles (Phase 5B) | `TESTED` | Liste paginée, recherche debouncée 400 ms, filtres statut/sexe, fiche détaillée, création, modification, archivage/restauration, contrôle des permissions UI |
 | Module Rapports PDF (Phase 10B) | `TESTED` | Écran période/devise/détails, téléchargement binaire, validation PDF, stockage privé, ouverture/partage natifs, états chargement/erreur/403/stockage, blocage des doubles soumissions ; validation manuelle LDPlayer à exécuter |
+| Module Administration des utilisateurs (Phase 11B) | `TESTED` | Liste paginée/recherche/filtres, fiche détaillée, création, modification, attribution des rôles, activation/désactivation, états chargement/vide/erreur, contrôle UI des permissions, confirmation des actions sensibles ; validation manuelle émulateur à exécuter |
 | Interceptor 401 global | `IMPLEMENTED` | `UnauthorizedInterceptor` + `SessionExpiryNotifier` + purge session |
 | Configuration Dio | `IMPLEMENTED` | Base URL, timeouts, headers JSON, intercepteur Bearer, logs sûrs |
 | Gestion centralisée des erreurs réseau | `TESTED` | `ApiException` + tests 401/422/réseau |
@@ -237,11 +251,11 @@ Aucun fichier frontend n'a été modifié en Phase 3.
 | Stockage sécurisé du token | `IMPLEMENTED` | `flutter_secure_storage` v11, `TokenStorage` + `hasToken`, jamais de mot de passe stocké |
 | Configuration d'environnement | `IMPLEMENTED` | `flutter_dotenv`, `.env.example`, fallback Android Emulator |
 | Page d'entrée technique | `NOT_STARTED` | Remplacée par le splash auth (Phase 4B) |
-| `flutter analyze --no-pub` | `TESTED` | Aucun problème (Phase 10B) |
-| Tests Flutter | `TESTED` | 252 tests : 247 réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 10B) |
+| `flutter analyze --no-pub` | `TESTED` | Aucun problème (Phase 11B) |
+| Tests Flutter | `TESTED` | 304 tests : 299 réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 11B). Phase 11B : 50 tests `test/features/users` + 21 tests `test/app/router` réussis |
 | Build APK debug | `TESTED` | Phase 10B : `build\app\outputs\flutter-apk\app-debug.apk` reconstruit. `kotlin.incremental=false` est conservé dans `gradle.properties` pour contourner un verrou de cache Kotlin sous Windows (Kotlin 2.4.20 / AGP 9, module `share_plus`). |
-| Exécution sur émulateur | `TESTED` | Validé en Phase 4B sur `SM S9210` (Android 9 API 28) ; parcours Phase 10B à valider sur LDPlayer |
-| Autres écrans métier | `NOT_STARTED` | Utilisateurs, paramètres et référentiels |
+| Exécution sur émulateur | `TESTED` | Validé en Phase 4B sur `SM S9210` (Android 9 API 28) ; parcours Phases 10B et 11B à valider sur LDPlayer |
+| Autres écrans métier | `NOT_STARTED` | Paramètres et référentiels |
 
 ### Dépendances frontend installées
 
@@ -271,7 +285,7 @@ Le tableau ci-dessous reflète l'état réel de chaque module.
 | Module | Fondations DB | Backend API | Frontend | Intégration | Tests métier |
 |---|---|---|---|---|---|
 | Authentification / utilisateurs | `TESTED` | `TESTED` | `TESTED` (Phase 4B) | `TESTED` (Phase 4A/4B) | `TESTED` |
-| Administration des utilisateurs | `TESTED` (schéma existant) | `TESTED` (Phase 11A) | `NOT_STARTED` (Phase 11B) | `NOT_STARTED` | `TESTED` (26 tests API `UserTest`) |
+| Administration des utilisateurs | `TESTED` (schéma existant) | `TESTED` (Phase 11A) | `TESTED` (Phase 11B, 50 tests) | `IMPLEMENTED` (câblage `/api/v1/users`, validation émulateur à faire) | `TESTED` (26 tests API `UserTest` + 50 tests Flutter `users` + 2 tests routeur) |
 | Fidèles | `TESTED` | `TESTED` (Phase 5A) | `TESTED` (Phase 5B) | `IMPLEMENTED` (câblage API réel, test émulateur à faire) | `TESTED` (20 tests API + tests unitaires/widgets Flutter) |
 | Événements | `TESTED` | `TESTED` (Phase 6A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (14 tests API `EventTest`) |
 | Contributions | `TESTED` | `TESTED` (Phase 7A) | `TESTED` (Phase 7B) | `IMPLEMENTED` (câblage `/api/v1/contributions`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 24 tests unitaires/widgets Flutter) |
@@ -316,13 +330,15 @@ métier complet.
 | Logout token revocation | Token courant révoqué, token secondaire conservé |
 | Tests authentification/auth (Phase 4A) | Login valide/récupération token, identifiants invalides, compte inactif, validation, rate limit, logout/révocation, me, autorisation, compte inactif protégé |
 | Phase 4B — Frontend Flutter auth | `TESTED` | Token sécurisé, bootstrap `/auth/me`, splash de marque, login, session-check, dashboard, 401 global, logout ; 68 tests Flutter réussis |
-| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 10B) |
+| `flutter analyze --no-pub` (frontend) | `TESTED` | Aucun problème (Phase 11B) |
+| `flutter test --no-pub test/features/users` (Phase 11B) | `TESTED` | 50 tests, 100 % réussis (modèle, repository, providers, pages liste/détails/création/modification, rôles, statut) |
+| `flutter test --no-pub test/features/users test/app/router` (Phase 11B) | `TESTED` | 71 tests, 100 % réussis (dont garde auth `/admin/users*` et action rapide Dashboard) |
 | `flutter test --no-pub test/features/reports` (Phase 10B) | `TESTED` | 45 tests, 100 % réussis (modèles, datasource/repository binaire, stockage privé, providers/contrôleur, page/états UI) |
 | `flutter test --no-pub test/app/router` (Phase 10B) | `TESTED` | 19 tests, 100 % réussis (navigation Finances → Rapports → retour, accès limité aux rapports, garde auth `/reports`) |
 | `flutter test --no-pub test/app/router test/features/dashboard test/features/members test/features/contributions test/features/expenses` | `TESTED` | 121 tests, 100 % réussis (Phase 9C : routeur/tabs, Dashboard modèles/widgets, Membres, Contributions, Dépenses) |
 | `flutter test --no-pub test/features/expenses` | `TESTED` | 19 tests, 100 % réussis (Phase 8B : modèles, formatage financier, repository, providers, UI, Success Screen) |
 | `flutter test --no-pub test/features/contributions` | `TESTED` | 24 tests, 100 % réussis (Phase 7B : modèles, formatage financier, repository, providers, UI, Success Screen) |
-| `flutter test --no-pub` (frontend complet) | `IN_PROGRESS` | 247 tests réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 10B) |
+| `flutter test --no-pub` (frontend complet) | `IN_PROGRESS` | 299 tests réussis, 5 échecs préexistants dans `test/features/events/` (hors périmètre Phase 11B) |
 | `flutter build apk --debug --no-pub` (Phase 10B) | `TESTED` | APK debug reconstruit ; le verrou de cache Kotlin incrémental Windows (`share_plus`) est contourné durablement par `kotlin.incremental=false` dans `frontend/android/gradle.properties` |
 | Build APK debug (frontend) | `TESTED` | `build\app\outputs\flutter-apk\app-debug.apk` |
 | Validation émulateur Android (login / restauration session / logout) | `TESTED` | Backend Laravel local, émulateur `SM S9210` |
@@ -398,12 +414,35 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
   déjà détenues par l'acteur, blocage de la modification de ses propres rôles et
   protection du dernier administrateur actif. Ces règles sont implémentées et
   restent à valider par le propriétaire.
+- Administration des utilisateurs (Phase 11B) : accès à la liste depuis une
+  action rapide du Dashboard (`users.view`) sans nouvel onglet ; référentiel des
+  rôles chargé uniquement avec `users.manage_roles` ; création soumise à
+  `users.create` et à la disponibilité du référentiel ; modification de ses
+  propres rôles masquée ; activation/désactivation soumise à
+  `users.deactivate`. Ces choix d'interface restent à valider par le
+  propriétaire.
 
 ---
 
 ## 8. Prochaine étape recommandée
 
-**Phase 11A — Backend Laravel de l'administration des utilisateurs : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 26 tests `UserTest`, suite complète 174 tests réussis, Pint réussi). Validation explicite du propriétaire requise avant de démarrer la Phase 11B (frontend Flutter).**
+**Phase 11B — Frontend Flutter de l'administration des utilisateurs : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 50 tests `test/features/users`, 21 tests `test/app/router`, `flutter analyze --no-pub` sans erreur, suite complète 299 tests réussis pour 5 échecs préexistants dans `test/features/events/`). Validation manuelle sur émulateur et validation explicite du propriétaire requises avant de déclarer la phase `COMPLETED`.**
+
+Notes Phase 11B :
+- Module `frontend/lib/features/users/` organisé en couches : modèle (`UserModel`, `UserPage`, `UserListParams`, `UserRoleOption`), source de données distante, repository, état (`UserListState`, `UserActionState`) et providers Riverpod.
+- Endpoints réellement consommés : `GET /api/v1/users`, `POST /api/v1/users`, `GET /api/v1/users/roles`, `GET/PUT /api/v1/users/{id}`, `PUT /api/v1/users/{id}/roles` et `PATCH /api/v1/users/{id}/status`. Aucun mock, aucune donnée fictive.
+- Routes ajoutées hors shell : `/admin/users`, `/admin/users/create`, `/admin/users/:id` et `/admin/users/:id/edit`. `/admin/users/create` est déclarée avant `/admin/users/:id`. La garde d'authentification GoRouter couvre désormais `/admin/users*`.
+- Point d'entrée : action rapide « Utilisateurs » du Dashboard, affichée avec `users.view`, sans nouvel onglet dans la barre inférieure.
+- Liste : recherche debouncée (400 ms), filtres rôle et état d'activation, tri, pagination serveur (`per_page` borné à 100 côté backend), pull-to-refresh, états chargement/vide/erreur et blocage des doubles chargements.
+- Création : nom, identifiant, email, téléphone, mot de passe et rôles ; validation locale + erreurs 422 par champ ; le référentiel des rôles n'est chargé qu'avec `users.manage_roles` et la soumission reste désactivée sans rôles disponibles.
+- Modification : nom, identifiant, email, téléphone, mot de passe facultatif et état actif ; les rôles passent exclusivement par `PUT /users/{id}/roles` via `UserRoleEditSheet`, avec confirmation.
+- Détails : rôles, permissions, dernier accès, création et modification ; activation/désactivation avec confirmation. Les codes `LAST_ADMIN_PROTECTED` (409), `SELF_ROLE_CHANGE_FORBIDDEN` (403) et `ROLE_NOT_ASSIGNABLE` (403) sont affichés explicitement.
+- Actions sensibles protégées côté UI (permissions) et côté serveur (middleware) ; les providers de liste/détails sont rafraîchis après chaque mutation réussie ; les 401/403 et erreurs réseau sont gérées.
+- Tests : 50 tests `test/features/users` (modèle/sérialisation, repository, providers, pages liste/détails/création/modification, rôles, statut) et 2 tests routeur Phase 11B (action rapide Dashboard, garde auth). Aucun test existant n'a été supprimé ou désactivé.
+- Vérifications manuelles restant à exécuter sur émulateur : connexion avec un compte `users.view`, recherche/filtres/pagination, création avec rôles, modification, changement de rôles, activation/désactivation, refus 403 et protection du dernier administrateur.
+- Aucun fichier backend, migration, seeder, module Fidèles/Événements/Contributions/Dépenses/Dashboard/PDF ni aucun commit n'a été modifié.
+
+**Phase 11A — Backend Laravel de l'administration des utilisateurs : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 26 tests `UserTest`, suite complète 174 tests réussis, Pint réussi). Phase 11B engagée à la demande du propriétaire.**
 
 Notes Phase 11A :
 - Endpoints ajoutés : `GET/POST /api/v1/users`, `GET /api/v1/users/roles`,
