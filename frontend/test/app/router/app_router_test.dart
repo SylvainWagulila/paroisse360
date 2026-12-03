@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paroisse360/app/router/app_router.dart';
@@ -27,6 +29,7 @@ import 'package:paroisse360/features/expenses/data/repositories/expense_reposito
 import 'package:paroisse360/features/expenses/presentation/pages/expense_list_page.dart';
 import 'package:paroisse360/features/expenses/presentation/providers/expense_providers.dart';
 import 'package:paroisse360/features/finances/presentation/pages/finances_page.dart';
+import 'package:paroisse360/features/members/data/models/member_card_model.dart';
 import 'package:paroisse360/features/members/data/models/member_model.dart';
 import 'package:paroisse360/features/members/data/repositories/member_repository_impl.dart';
 import 'package:paroisse360/features/members/presentation/pages/member_form_pages.dart';
@@ -75,6 +78,27 @@ class _FakeMemberRepository implements MemberRepository {
   @override
   Future<MemberModel> restore(int id) async =>
       throw const ApiException(message: 'Non configuré');
+
+  @override
+  Future<Uint8List> fetchPhotoBytes(int id) async =>
+      throw const ApiException(message: 'Aucune photo', statusCode: 404);
+
+  @override
+  Future<MemberModel> uploadPhoto(
+    int id, {
+    required String filePath,
+    required String fileName,
+  }) async => throw const ApiException(message: 'Non configuré');
+
+  @override
+  Future<MemberModel> deletePhoto(int id) async =>
+      throw const ApiException(message: 'Non configuré');
+
+  @override
+  Future<MemberCardDocument> downloadCardPdf(
+    int id, {
+    required String fallbackFileName,
+  }) async => throw const ApiException(message: 'Non configuré');
 }
 
 class _FakeEventRepository implements EventRepository {

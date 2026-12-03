@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 3 décembre 2026
-**Version du suivi :** 2.6
+**Version du suivi :** 2.7
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,13 +10,13 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 12A — Backend Laravel de la carte d'identification des membres, bonus, photo et QR code (`TESTED`) |
+| Phase actuelle | Phase 12B — Intégration Flutter des photos des membres et des cartes PDF (`TESTED`, validation manuelle LDPlayer en attente) |
 | État global du MVP | `IN_PROGRESS` |
 | Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, administration des utilisateurs backend `TESTED` (Phase 11A), carte d'identification des membres backend `TESTED` (Phase 12A, bonus, photo privée et QR code de vérification), autres modules métier `NOT_STARTED` |
-| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), administration des utilisateurs Phase 11B `TESTED` (validation manuelle à exécuter), autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A/11A/12A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B/11B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard, Rapports PDF et Utilisateurs ; carte d'identification Phase 12A backend uniquement, photo et QR inclus) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `TESTED` (Phase 11B, 50 tests unitaires/widgets + 2 tests routeur) ; Carte d'identification des membres backend `TESTED` (Phase 12A, bonus, tests API `MemberCardTest`, `MemberPhotoTest`, `MemberCardVerificationTest` et migration), frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
-| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier ; parcours rapports PDF Phase 10B et utilisateurs Phase 11B à valider sur LDPlayer |
+| Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), administration des utilisateurs Phase 11B `TESTED` (validation manuelle à exécuter), photos des membres et cartes PDF Phase 12B `TESTED` (validation manuelle LDPlayer à exécuter), autres modules métier `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A/11A/12A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B/11B/12B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard, Rapports PDF, Utilisateurs et Photos/Cartes PDF) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `TESTED` (Phase 11B, 50 tests unitaires/widgets + 2 tests routeur) ; Carte d'identification et photo des membres backend `TESTED` (Phase 12A), frontend `TESTED` (Phase 12B, 107 tests `members` + `router` + `contributions` réussis, validation manuelle LDPlayer en attente) ; autres modules `NOT_STARTED` |
+| Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier ; parcours rapports PDF Phase 10B, utilisateurs Phase 11B et photos/cartes PDF Phase 12B à valider sur LDPlayer |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
 `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` et `GET /api/v1/auth/me` avec
@@ -134,6 +134,22 @@ distingue membre actif, membre archivé, signature invalide et membre introuvabl
 Les actions sont tracées dans `activity_logs` (`member.card.generated`,
 `member.photo.updated`, `member.photo.deleted`). Aucun fichier Flutter et aucun
 commit n'ont été ajoutés.
+
+Phase 12B a intégré dans Flutter les photos des membres et la génération des
+cartes PDF sans modifier le backend Laravel : `MemberModel` (`has_photo`,
+`photo_url`), `MemberRemoteDataSource` (`GET/POST/DELETE /members/{id}/photo`
+et `GET /members/{id}/card/pdf` avec validation `%PDF-` et `Content-Type`),
+cache authentifié `memberPhotoProvider` et widget réutilisable `MemberAvatar`
+(liste et fiche détaillée avec repli sur initiales), sélection galerie via
+`image_picker` (`^1.2.4`) avec prévisualisation avant envoi, annulation,
+validation locale (JPEG/PNG/WebP, max 5 Mo), remplacement et suppression
+confirmée sous permission `members.update`, ainsi que génération de la carte PDF
+(actifs et archivés sous `members.view`), stockage privé unique dans
+`<documents>/member_cards/`, ouverture (`open_filex`) et partage/export natif
+(`share_plus`). Vérifications exécutées : `flutter analyze --no-pub` (0 erreur)
+et 107 tests (`test/features/members`, `test/app/router`,
+`test/features/contributions`) tous réussis. Validation manuelle sur LDPlayer en
+attente avant toute validation finale de la Phase 12B.
 
 ---
 

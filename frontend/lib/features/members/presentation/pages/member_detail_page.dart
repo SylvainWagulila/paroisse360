@@ -11,7 +11,10 @@ import '../../../auth/data/models/auth_user.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/models/member_model.dart';
 import '../providers/member_providers.dart';
+import '../widgets/member_avatar.dart';
+import '../widgets/member_card_section.dart';
 import '../widgets/member_list_widgets.dart';
+import '../widgets/member_photo_section.dart';
 
 /// Fiche détaillée d'un fidèle.
 class MemberDetailPage extends ConsumerWidget {
@@ -124,6 +127,7 @@ class MemberDetailPage extends ConsumerWidget {
     MemberModel member,
     AuthUser? user,
   ) {
+    final canView = user?.hasPermission('members.view') ?? false;
     final canUpdate = user?.hasPermission('members.update') ?? false;
     final canArchive = user?.hasPermission('members.archive') ?? false;
     final canRestore = user?.hasPermission('members.restore') ?? false;
@@ -174,6 +178,10 @@ class MemberDetailPage extends ConsumerWidget {
                 children: [
                   // ── En-tête membre ───────────────────────────────────────
                   _MemberHeader(member: member),
+                  if (canUpdate) ...[
+                    const SizedBox(height: AppDimensions.spaceLG),
+                    MemberPhotoSection(member: member, canUpdate: canUpdate),
+                  ],
                   const SizedBox(height: AppDimensions.space2XL),
 
                   // ── Informations personnelles ────────────────────────────
@@ -306,6 +314,10 @@ class MemberDetailPage extends ConsumerWidget {
                   ],
 
                   const SizedBox(height: AppDimensions.space2XL),
+
+                  // ── Carte de membre PDF ──────────────────────────────────
+                  MemberCardSection(member: member, canView: canView),
+                  const SizedBox(height: AppDimensions.spaceLG),
 
                   // ── Actions ──────────────────────────────────────────────
                   if (member.isActive && canArchive)
@@ -564,29 +576,14 @@ class _MemberHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final initials = _initials(member.fullName);
 
     return Row(
       children: [
-        Container(
-          width: 60,
-          height: 60,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: member.isArchived
-                ? AppColors.infoBgSubtle
-                : AppColors.primary,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Text(
-            initials,
-            style: textTheme.headlineSmall?.copyWith(
-              color: member.isArchived
-                  ? AppColors.info
-                  : AppColors.textOnDarkPrimary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        MemberAvatar(
+          member: member,
+          size: 60,
+          borderRadius: 18,
+          initialsStyle: textTheme.headlineSmall,
         ),
         const SizedBox(width: AppDimensions.spaceMD),
         Expanded(
@@ -619,13 +616,6 @@ class _MemberHeader extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 }
 

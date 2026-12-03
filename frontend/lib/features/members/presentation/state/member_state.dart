@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../data/models/member_card_model.dart';
 import '../../data/models/member_model.dart';
+import '../../data/services/member_photo_picker_service.dart';
 
 /// État de la liste paginée des membres.
 @immutable
@@ -115,6 +117,112 @@ class MemberActionState {
           ? null
           : (validationErrors ?? this.validationErrors),
       successMessage: clearSuccess ? null : (successMessage ?? this.successMessage),
+    );
+  }
+}
+
+/// État de gestion de la photo d'un fidèle (sélection, prévisualisation, envoi, suppression).
+@immutable
+class MemberPhotoActionState {
+  const MemberPhotoActionState({
+    this.isPicking = false,
+    this.isUploading = false,
+    this.isDeleting = false,
+    this.preview,
+    this.error,
+    this.successMessage,
+  });
+
+  const MemberPhotoActionState.idle()
+      : isPicking = false,
+        isUploading = false,
+        isDeleting = false,
+        preview = null,
+        error = null,
+        successMessage = null;
+
+  final bool isPicking;
+  final bool isUploading;
+  final bool isDeleting;
+  final PickedMemberPhoto? preview;
+  final String? error;
+  final String? successMessage;
+
+  bool get isBusy => isPicking || isUploading || isDeleting;
+  bool get hasPreview => preview != null;
+
+  MemberPhotoActionState copyWith({
+    bool? isPicking,
+    bool? isUploading,
+    bool? isDeleting,
+    PickedMemberPhoto? preview,
+    bool clearPreview = false,
+    String? error,
+    bool clearError = false,
+    String? successMessage,
+    bool clearSuccess = false,
+  }) {
+    return MemberPhotoActionState(
+      isPicking: isPicking ?? this.isPicking,
+      isUploading: isUploading ?? this.isUploading,
+      isDeleting: isDeleting ?? this.isDeleting,
+      preview: clearPreview ? null : (preview ?? this.preview),
+      error: clearError ? null : (error ?? this.error),
+      successMessage:
+          clearSuccess ? null : (successMessage ?? this.successMessage),
+    );
+  }
+}
+
+/// État de génération, sauvegarde et partage de la carte PDF d'un membre.
+@immutable
+class MemberCardPdfState {
+  const MemberCardPdfState({
+    this.isGenerating = false,
+    this.isOpening = false,
+    this.isSharing = false,
+    this.savedCard,
+    this.error,
+    this.actionMessage,
+  });
+
+  const MemberCardPdfState.idle()
+      : isGenerating = false,
+        isOpening = false,
+        isSharing = false,
+        savedCard = null,
+        error = null,
+        actionMessage = null;
+
+  final bool isGenerating;
+  final bool isOpening;
+  final bool isSharing;
+  final SavedMemberCard? savedCard;
+  final String? error;
+  final String? actionMessage;
+
+  bool get isBusy => isGenerating || isOpening || isSharing;
+  bool get hasCard => savedCard != null;
+
+  MemberCardPdfState copyWith({
+    bool? isGenerating,
+    bool? isOpening,
+    bool? isSharing,
+    SavedMemberCard? savedCard,
+    bool clearSavedCard = false,
+    String? error,
+    bool clearError = false,
+    String? actionMessage,
+    bool clearActionMessage = false,
+  }) {
+    return MemberCardPdfState(
+      isGenerating: isGenerating ?? this.isGenerating,
+      isOpening: isOpening ?? this.isOpening,
+      isSharing: isSharing ?? this.isSharing,
+      savedCard: clearSavedCard ? null : (savedCard ?? this.savedCard),
+      error: clearError ? null : (error ?? this.error),
+      actionMessage:
+          clearActionMessage ? null : (actionMessage ?? this.actionMessage),
     );
   }
 }

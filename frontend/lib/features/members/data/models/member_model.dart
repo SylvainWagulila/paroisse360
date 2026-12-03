@@ -17,6 +17,8 @@ class MemberModel {
     this.postName,
     this.phone,
     this.email,
+    this.hasPhoto = false,
+    this.photoUrl,
     this.gender,
     this.birthDate,
     this.address,
@@ -37,6 +39,8 @@ class MemberModel {
   final String fullName;
   final String? phone;
   final String? email;
+  final bool hasPhoto;
+  final String? photoUrl;
 
   /// 'male' | 'female' | null
   final String? gender;
@@ -85,6 +89,8 @@ class MemberModel {
       fullName: fullName is String && fullName.isNotEmpty ? fullName : '$lastName $firstName',
       phone: _optStr(json['phone']),
       email: _optStr(json['email']),
+      hasPhoto: json['has_photo'] == true,
+      photoUrl: _optStr(json['photo_url']),
       gender: _optStr(json['gender']),
       birthDate: _optStr(json['birth_date']),
       address: _optStr(json['address']),
@@ -124,6 +130,9 @@ class MemberModel {
     String? fullName,
     String? phone,
     String? email,
+    bool? hasPhoto,
+    String? photoUrl,
+    bool clearPhotoUrl = false,
     String? gender,
     String? birthDate,
     String? address,
@@ -146,6 +155,8 @@ class MemberModel {
       fullName: fullName ?? this.fullName,
       phone: phone ?? this.phone,
       email: email ?? this.email,
+      hasPhoto: hasPhoto ?? this.hasPhoto,
+      photoUrl: clearPhotoUrl ? null : (photoUrl ?? this.photoUrl),
       gender: gender ?? this.gender,
       birthDate: birthDate ?? this.birthDate,
       address: address ?? this.address,
@@ -166,10 +177,12 @@ class MemberModel {
       other is MemberModel &&
       other.id == id &&
       other.status == status &&
+      other.hasPhoto == hasPhoto &&
+      other.photoUrl == photoUrl &&
       other.updatedAt == updatedAt;
 
   @override
-  int get hashCode => Object.hash(id, status, updatedAt);
+  int get hashCode => Object.hash(id, status, hasPhoto, photoUrl, updatedAt);
 
   @override
   String toString() => 'MemberModel(id: $id, memberNumber: $memberNumber)';

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,7 @@ import 'package:paroisse360/features/contributions/presentation/pages/contributi
 import 'package:paroisse360/features/contributions/presentation/pages/contribution_form_pages.dart';
 import 'package:paroisse360/features/contributions/presentation/pages/contribution_list_page.dart';
 import 'package:paroisse360/features/contributions/presentation/providers/contribution_providers.dart';
+import 'package:paroisse360/features/members/data/models/member_card_model.dart';
 import 'package:paroisse360/features/members/data/models/member_model.dart';
 import 'package:paroisse360/features/members/data/repositories/member_repository_impl.dart';
 import 'package:paroisse360/features/members/presentation/providers/member_providers.dart';
@@ -102,6 +105,21 @@ class _WidgetFakeMemberRepository implements MemberRepository {
       throw UnimplementedError();
   @override
   Future<MemberModel> restore(int id) => throw UnimplementedError();
+  @override
+  Future<Uint8List> fetchPhotoBytes(int id) => throw UnimplementedError();
+  @override
+  Future<MemberModel> uploadPhoto(
+    int id, {
+    required String filePath,
+    required String fileName,
+  }) => throw UnimplementedError();
+  @override
+  Future<MemberModel> deletePhoto(int id) => throw UnimplementedError();
+  @override
+  Future<MemberCardDocument> downloadCardPdf(
+    int id, {
+    required String fallbackFileName,
+  }) => throw UnimplementedError();
 }
 
 const _fullUser = AuthUser(

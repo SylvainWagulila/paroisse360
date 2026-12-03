@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paroisse360/core/network/api_exception.dart';
+import 'package:paroisse360/features/members/data/models/member_card_model.dart';
 import 'package:paroisse360/features/members/data/models/member_model.dart';
 import 'package:paroisse360/features/members/data/repositories/member_repository_impl.dart';
 import 'package:paroisse360/features/members/presentation/providers/member_providers.dart';
@@ -14,6 +16,12 @@ class _FakeMemberRepository implements MemberRepository {
   Future<MemberModel> Function(int id, Map<String, dynamic> data)? onUpdate;
   Future<MemberModel> Function(int id, String? reason)? onArchive;
   Future<MemberModel> Function(int id)? onRestore;
+  Future<Uint8List> Function(int id)? onFetchPhotoBytes;
+  Future<MemberModel> Function(int id, String filePath, String fileName)?
+      onUploadPhoto;
+  Future<MemberModel> Function(int id)? onDeletePhoto;
+  Future<MemberCardDocument> Function(int id, String fallbackFileName)?
+      onDownloadCardPdf;
 
   final List<MemberListParams> listCalls = [];
 
@@ -57,6 +65,39 @@ class _FakeMemberRepository implements MemberRepository {
   @override
   Future<MemberModel> restore(int id) async {
     if (onRestore != null) return onRestore!(id);
+    throw const ApiException(message: 'Non configuré');
+  }
+
+  @override
+  Future<Uint8List> fetchPhotoBytes(int id) async {
+    if (onFetchPhotoBytes != null) return onFetchPhotoBytes!(id);
+    throw const ApiException(message: 'Aucune photo', statusCode: 404);
+  }
+
+  @override
+  Future<MemberModel> uploadPhoto(
+    int id, {
+    required String filePath,
+    required String fileName,
+  }) async {
+    if (onUploadPhoto != null) return onUploadPhoto!(id, filePath, fileName);
+    throw const ApiException(message: 'Non configuré');
+  }
+
+  @override
+  Future<MemberModel> deletePhoto(int id) async {
+    if (onDeletePhoto != null) return onDeletePhoto!(id);
+    throw const ApiException(message: 'Non configuré');
+  }
+
+  @override
+  Future<MemberCardDocument> downloadCardPdf(
+    int id, {
+    required String fallbackFileName,
+  }) async {
+    if (onDownloadCardPdf != null) {
+      return onDownloadCardPdf!(id, fallbackFileName);
+    }
     throw const ApiException(message: 'Non configuré');
   }
 }

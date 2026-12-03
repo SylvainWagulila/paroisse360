@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../data/models/member_model.dart';
+import 'member_avatar.dart';
 
 /// Carte d'un fidèle dans la liste des membres.
 class MemberListCard extends StatelessWidget {
@@ -36,7 +37,12 @@ class MemberListCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _MemberAvatar(initials: _initials(member.fullName), isArchived: isArchived),
+            MemberAvatar(
+              member: member,
+              size: 44,
+              borderRadius: 14,
+              initialsStyle: textTheme.titleMedium,
+            ),
             const SizedBox(width: AppDimensions.spaceMD),
             Expanded(
               child: Column(
@@ -112,47 +118,6 @@ class MemberListCard extends StatelessWidget {
               size: 20,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  String _initials(String fullName) {
-    final parts = fullName
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts.first[0] + parts.last[0]).toUpperCase();
-  }
-}
-
-class _MemberAvatar extends StatelessWidget {
-  const _MemberAvatar({required this.initials, required this.isArchived});
-
-  final String initials;
-  final bool isArchived;
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = isArchived ? AppColors.infoBgSubtle : AppColors.primary;
-    final fg = isArchived ? AppColors.info : AppColors.textOnDarkPrimary;
-
-    return Container(
-      width: 44,
-      height: 44,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Text(
-        initials,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w700,
         ),
       ),
     );

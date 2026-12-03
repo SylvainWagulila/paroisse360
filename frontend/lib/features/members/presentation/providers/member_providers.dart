@@ -1,12 +1,17 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers/app_providers.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../data/datasources/member_remote_data_source.dart';
+import '../../data/models/member_card_model.dart';
 import '../../data/models/member_model.dart';
 import '../../data/repositories/member_repository_impl.dart';
+import '../../data/services/member_card_file_service.dart';
+import '../../data/services/member_photo_picker_service.dart';
 import '../state/member_state.dart';
 
 // ─── Infrastructure ──────────────────────────────────────────────────────────
@@ -19,6 +24,27 @@ final memberRemoteDataSourceProvider = Provider<MemberRemoteDataSource>((ref) {
 /// Repository Membres (injectable par les tests via override).
 final memberRepositoryProvider = Provider<MemberRepository>((ref) {
   return MemberRepositoryImpl(ref.watch(memberRemoteDataSourceProvider));
+});
+
+/// Service de sélection de photo depuis la galerie (injectable en test).
+final memberPhotoPickerServiceProvider = Provider<MemberPhotoPickerService>(
+  (ref) => DeviceMemberPhotoPickerService(),
+);
+
+/// Service de sauvegarde / ouverture / partage de la carte PDF (injectable en test).
+final memberCardFileServiceProvider = Provider<MemberCardFileService>(
+  (ref) => DeviceMemberCardFileService(),
+);
+
+/// Cache authentifié des octets de la photo d'un fidèle.
+///
+/// N'est appelé par l'UI que lorsque `member.hasPhoto == true`.
+/// Invalidé automatiquement après upload ou suppression de la photo.
+final memberPhotoProvider = FutureProvider.family<Uint8List, int>((
+  ref,
+  memberId,
+) async {
+  return ref.read(memberRepositoryProvider).fetchPhotoBytes(memberId);
 });
 
 // ─── Liste paginée ───────────────────────────────────────────────────────────
@@ -376,5 +402,282 @@ class MemberFormNotifier extends Notifier<MemberActionState> {
 final memberFormProvider =
     NotifierProvider<MemberFormNotifier, MemberActionState>(
   MemberFormNotifier.new,
+);
+
+// ─── Photo du fidèle ──────────────────────────────────────────────────────────
+
+class MemberPhotoActionNotifier extends Notifier<MemberPhotoActionState> {
+  MemberPhotoActionNotifier(this.memberId);
+
+  final int memberId;
+  bool _disposed = false;
+
+  @override
+  MemberPhotoActionState build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    return const MemberPhotoActionState.idle();
+  }
+
+  void clearMessages() {
+    if (_disposed) return;
+    state = state.copyWith(clearError: true, clearSuccess: true);
+  }
+
+  void cancelPreview() {
+    if (_disposed || state.isUploading) return;
+    state = state.copyWith(clearPreview: true, clearError: true);
+  }
+
+  Future<void> pickFromGallery() async {
+    if (_disposed || state.isBusy) return;
+    state = state.copyWith(
+      isPicking: true,
+      clearError: true,
+      clearSuccess: true,
+    );
+    try {
+      final picked = await ref
+          .read(memberPhotoPickerServiceProvider)
+          .pickFromGallery();
+      if (_disposed) return;
+      if (picked == null) {
+        state = state.copyWith(isPicking: false);
+        return;
+      }
+      state = state.copyWith(
+        isPicking: false,
+        preview: picked,
+      );
+    } on MemberPhotoPickException catch (e) {
+      if (_disposed) return;
+      state = state.copyWith(isPicking: false, error: e.message);
+    } on Exception {
+      if (_disposed) return;
+      state = state.copyWith(
+        isPicking: false,
+        error: 'Impossible de sélectionner la photo.',
+      );
+    }
+  }
+
+  Future<MemberModel?> uploadPreview() async {
+    final preview = state.preview;
+    if (_disposed || preview == null || state.isBusy) return null;
+
+    state = state.copyWith(
+      isUploading: true,
+      clearError: true,
+      clearSuccess: true,
+    );
+
+    try {
+      final updated = await ref.read(memberRepositoryProvider).uploadPhoto(
+            memberId,
+            filePath: preview.filePath,
+            fileName: preview.fileName,
+          );
+      if (_disposed) return updated;
+
+      ref.invalidate(memberPhotoProvider(memberId));
+      ref.read(memberDetailProvider(memberId).notifier).update(updated);
+      ref.read(memberListProvider.notifier).replaceMember(updated);
+
+      state = const MemberPhotoActionState(
+        successMessage: 'Photo mise à jour avec succès.',
+      );
+      return updated;
+    } on ApiException catch (e) {
+      if (_disposed) return null;
+      final validationMsg = e.validationErrors?['photo']?.firstOrNull;
+      state = state.copyWith(
+        isUploading: false,
+        error: validationMsg ?? e.message,
+      );
+      return null;
+    } on Exception {
+      if (_disposed) return null;
+      state = state.copyWith(
+        isUploading: false,
+        error: 'Échec de l\'envoi de la photo. Réessayez.',
+      );
+      return null;
+    }
+  }
+
+  Future<MemberModel?> deletePhoto() async {
+    if (_disposed || state.isBusy) return null;
+
+    state = state.copyWith(
+      isDeleting: true,
+      clearError: true,
+      clearSuccess: true,
+    );
+
+    try {
+      final updated = await ref
+          .read(memberRepositoryProvider)
+          .deletePhoto(memberId);
+      if (_disposed) return updated;
+
+      ref.invalidate(memberPhotoProvider(memberId));
+      ref.read(memberDetailProvider(memberId).notifier).update(updated);
+      ref.read(memberListProvider.notifier).replaceMember(updated);
+
+      state = const MemberPhotoActionState(
+        successMessage: 'Photo supprimée avec succès.',
+      );
+      return updated;
+    } on ApiException catch (e) {
+      if (_disposed) return null;
+      state = state.copyWith(isDeleting: false, error: e.message);
+      return null;
+    } on Exception {
+      if (_disposed) return null;
+      state = state.copyWith(
+        isDeleting: false,
+        error: 'Impossible de supprimer la photo. Réessayez.',
+      );
+      return null;
+    }
+  }
+}
+
+final memberPhotoActionProvider = NotifierProvider.family<
+    MemberPhotoActionNotifier, MemberPhotoActionState, int>(
+  MemberPhotoActionNotifier.new,
+);
+
+// ─── Carte de membre PDF ──────────────────────────────────────────────────────
+
+class MemberCardPdfNotifier extends Notifier<MemberCardPdfState> {
+  MemberCardPdfNotifier(this.memberId);
+
+  final int memberId;
+  bool _disposed = false;
+
+  @override
+  MemberCardPdfState build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    return const MemberCardPdfState.idle();
+  }
+
+  void clearMessages() {
+    if (_disposed) return;
+    state = state.copyWith(clearError: true, clearActionMessage: true);
+  }
+
+  Future<SavedMemberCard?> generate({required String memberNumber}) async {
+    if (_disposed || state.isBusy) return null;
+
+    final fallbackFileName = MemberCardFileName.expectedFor(
+      memberId: memberId,
+      memberNumber: memberNumber,
+    );
+
+    state = state.copyWith(
+      isGenerating: true,
+      clearError: true,
+      clearActionMessage: true,
+    );
+
+    try {
+      final document = await ref
+          .read(memberRepositoryProvider)
+          .downloadCardPdf(memberId, fallbackFileName: fallbackFileName);
+      if (_disposed) return null;
+
+      final saved = await ref
+          .read(memberCardFileServiceProvider)
+          .save(document, fallbackFileName: fallbackFileName);
+      if (_disposed) return saved;
+
+      state = MemberCardPdfState(
+        savedCard: saved,
+        actionMessage: 'Carte PDF prête (${saved.fileName}).',
+      );
+      return saved;
+    } on ApiException catch (e) {
+      if (_disposed) return null;
+      state = state.copyWith(isGenerating: false, error: e.message);
+      return null;
+    } on FileSystemException {
+      if (_disposed) return null;
+      state = state.copyWith(
+        isGenerating: false,
+        error:
+            'Impossible d\'enregistrer la carte PDF. Vérifiez l\'espace de stockage disponible.',
+      );
+      return null;
+    } on Exception {
+      if (_disposed) return null;
+      state = state.copyWith(
+        isGenerating: false,
+        error: 'Échec de la génération de la carte PDF. Réessayez.',
+      );
+      return null;
+    }
+  }
+
+  Future<void> openCard() async {
+    final saved = state.savedCard;
+    if (_disposed || saved == null || state.isBusy) return;
+
+    state = state.copyWith(
+      isOpening: true,
+      clearError: true,
+      clearActionMessage: true,
+    );
+
+    final result = await ref.read(memberCardFileServiceProvider).open(saved);
+    if (_disposed) return;
+
+    if (result.isSuccess) {
+      state = state.copyWith(isOpening: false);
+    } else {
+      state = state.copyWith(
+        isOpening: false,
+        error: result.message ?? 'Impossible d\'ouvrir la carte PDF.',
+      );
+    }
+  }
+
+  Future<void> shareCard({required String memberName}) async {
+    final saved = state.savedCard;
+    if (_disposed || saved == null || state.isBusy) return;
+
+    state = state.copyWith(
+      isSharing: true,
+      clearError: true,
+      clearActionMessage: true,
+    );
+
+    final result = await ref
+        .read(memberCardFileServiceProvider)
+        .share(saved, memberName: memberName);
+    if (_disposed) return;
+
+    switch (result.status) {
+      case MemberCardFileActionStatus.success:
+        state = state.copyWith(
+          isSharing: false,
+          actionMessage: 'Carte partagée.',
+        );
+      case MemberCardFileActionStatus.dismissed:
+        state = state.copyWith(isSharing: false);
+      case MemberCardFileActionStatus.unavailable:
+      case MemberCardFileActionStatus.failure:
+        state = state.copyWith(
+          isSharing: false,
+          error: result.message ?? 'Impossible de partager la carte PDF.',
+        );
+    }
+  }
+}
+
+final memberCardPdfProvider =
+    NotifierProvider.family<MemberCardPdfNotifier, MemberCardPdfState, int>(
+  MemberCardPdfNotifier.new,
 );
 

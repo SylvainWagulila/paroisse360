@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import '../../data/datasources/member_remote_data_source.dart';
+import '../../data/models/member_card_model.dart';
 import '../../data/models/member_model.dart';
 
 /// Repository du module Membres.
@@ -12,6 +15,17 @@ abstract interface class MemberRepository {
   Future<MemberModel> update(int id, Map<String, dynamic> data);
   Future<MemberModel> archive(int id, {String? reason});
   Future<MemberModel> restore(int id);
+  Future<Uint8List> fetchPhotoBytes(int id);
+  Future<MemberModel> uploadPhoto(
+    int id, {
+    required String filePath,
+    required String fileName,
+  });
+  Future<MemberModel> deletePhoto(int id);
+  Future<MemberCardDocument> downloadCardPdf(
+    int id, {
+    required String fallbackFileName,
+  });
 }
 
 /// Implémentation concrète utilisant [MemberRemoteDataSource].
@@ -40,5 +54,24 @@ class MemberRepositoryImpl implements MemberRepository {
 
   @override
   Future<MemberModel> restore(int id) => _dataSource.restore(id);
+
+  @override
+  Future<Uint8List> fetchPhotoBytes(int id) => _dataSource.fetchPhotoBytes(id);
+
+  @override
+  Future<MemberModel> uploadPhoto(
+    int id, {
+    required String filePath,
+    required String fileName,
+  }) => _dataSource.uploadPhoto(id, filePath: filePath, fileName: fileName);
+
+  @override
+  Future<MemberModel> deletePhoto(int id) => _dataSource.deletePhoto(id);
+
+  @override
+  Future<MemberCardDocument> downloadCardPdf(
+    int id, {
+    required String fallbackFileName,
+  }) => _dataSource.downloadCardPdf(id, fallbackFileName: fallbackFileName);
 }
 
