@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
 **Dernière mise à jour :** 3 décembre 2026
-**Version du suivi :** 2.5
+**Version du suivi :** 2.6
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 12A — Backend Laravel de la carte d'identification des membres, bonus (`TESTED`) |
+| Phase actuelle | Phase 12A — Backend Laravel de la carte d'identification des membres, bonus, photo et QR code (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, administration des utilisateurs backend `TESTED` (Phase 11A), carte d'identification des membres backend `TESTED` (Phase 12A, bonus), autres modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, administration des utilisateurs backend `TESTED` (Phase 11A), carte d'identification des membres backend `TESTED` (Phase 12A, bonus, photo privée et QR code de vérification), autres modules métier `NOT_STARTED` |
 | Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), administration des utilisateurs Phase 11B `TESTED` (validation manuelle à exécuter), autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A/11A/12A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B/11B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard, Rapports PDF et Utilisateurs ; carte d'identification Phase 12A backend uniquement) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `TESTED` (Phase 11B, 50 tests unitaires/widgets + 2 tests routeur) ; Carte d'identification des membres backend `TESTED` (Phase 12A, bonus, 11 tests API `MemberCardTest`), frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A/11A/12A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B/11B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard, Rapports PDF et Utilisateurs ; carte d'identification Phase 12A backend uniquement, photo et QR inclus) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `TESTED` (Phase 11B, 50 tests unitaires/widgets + 2 tests routeur) ; Carte d'identification des membres backend `TESTED` (Phase 12A, bonus, tests API `MemberCardTest`, `MemberPhotoTest`, `MemberCardVerificationTest` et migration), frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier ; parcours rapports PDF Phase 10B et utilisateurs Phase 11B à valider sur LDPlayer |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -114,16 +114,26 @@ est accordée, la modification de ses propres rôles est masquée côté UI
 (`SELF_ROLE_CHANGE_FORBIDDEN`) et le backend reste l'autorité pour toutes les
 permissions. Aucune donnée fictive, aucun commit.
 
-Phase 12A (bonus) a livré le backend Laravel de la carte d'identification des
-membres : `GET /api/v1/members/{member}/card/pdf`, protégé par
-`members.view`. Le PDF est généré en mémoire avec `dompdf/dompdf` au format
-carte bancaire (85,6 × 54 mm) et affiche uniquement les données disponibles :
-nom complet, numéro de membre, statut, date d'inscription et identité
-paroissiale. Aucune photo n'est affichée, faute de champ dédié dans le schéma ;
-un monogramme est utilisé à la place. Le QR code est volontairement exclu. La
-génération est tracée dans `activity_logs` (`member.card.generated`). Aucune
-migration, aucun seeder, aucun fichier Flutter et aucun commit n'ont été
-ajoutés.
+Phase 12A (bonus) a livré le backend Laravel complet de la carte
+d'identification des membres : `GET /api/v1/members/{member}/card/pdf`
+(`members.view`), les endpoints photo `GET/POST/DELETE
+/api/v1/members/{member}/photo` (`members.view` / `members.update`) et la
+vérification publique `GET /api/v1/public/member-verifications/{member}`.
+La migration additive `add_photo_path_to_members_table` ajoute
+`members.photo_path` (nullable), sans supprimer ni réinitialiser de données.
+Les photos sont stockées sur le disque privé `local`, avec un nom aléatoire,
+une validation MIME réelle, les formats JPEG/PNG/WebP et une limite de 5 Mo.
+Le PDF est généré en mémoire avec `dompdf/dompdf` au format carte bancaire
+(85,6 × 54 mm) et affiche le nom complet, le numéro de membre, le statut, la
+date d'inscription, l'identité paroissiale, la photo privée lorsqu'elle existe
+(monogramme sinon) et un QR code de vérification. Le QR code est généré
+localement avec `endroid/qr-code` et encode uniquement une URL publique signée
+(HMAC-SHA256, `APP_KEY`), sans données personnelles. L'endpoint public est
+limité à 30 requêtes/minute, vérifie la signature avant toute lecture en base et
+distingue membre actif, membre archivé, signature invalide et membre introuvable.
+Les actions sont tracées dans `activity_logs` (`member.card.generated`,
+`member.photo.updated`, `member.photo.deleted`). Aucun fichier Flutter et aucun
+commit n'ont été ajoutés.
 
 ---
 
@@ -147,7 +157,7 @@ ajoutés.
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 185 tests, 1641 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B + Phase 10A + Phase 11A + Phase 12A) |
+| Tests backend | `TESTED` | 215 tests, 1854 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B + Phase 10A + Phase 11A + Phase 12A, photo et QR inclus) |
 | Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur les fichiers Phase 9B, Phase 10A, Phase 11A et Phase 12A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
 | Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
 | Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
@@ -158,7 +168,7 @@ ajoutés.
 | Module Dashboard (`/api/v1/dashboard/*`) | `TESTED` | Phase 9B — Résumé membres/événements/finances, graphiques par devise, activités récentes, événements à venir, périodes UTC, permissions partielles, montants décimaux exacts |
 | Module Rapports PDF (`/api/v1/reports/financial/pdf`) | `TESTED` | Phase 10A — Rapport financier A4 par devise, période validée, répartitions par catégorie, solde exact, détails optionnels, permission `reports.financial.export`, traçabilité, PDF généré en mémoire |
 | Module Administration des utilisateurs (`/api/v1/users`) | `TESTED` | Phase 11A — Liste paginée, recherche, filtres rôle/activation, création, détails, modification, attribution de rôles contrôlée, activation/désactivation, protection du dernier administrateur, révocation des tokens, traçabilité |
-| Module Carte d'identification (`/api/v1/members/{member}/card/pdf`) | `TESTED` | Phase 12A (bonus) — Carte PDF 85,6 × 54 mm générée en mémoire, nom complet, numéro de membre, statut, date d'inscription, identité paroissiale, monogramme si photo absente, permission `members.view`, traçabilité ; aucune migration, aucun QR code |
+| Module Carte d'identification et photo (`/api/v1/members/{member}/card/pdf`, `/api/v1/members/{member}/photo`, `/api/v1/public/member-verifications/{member}`) | `TESTED` | Phase 12A (bonus) — Carte PDF 85,6 × 54 mm générée en mémoire, photo privée optionnelle avec monogramme de repli, QR code de vérification signé, nom complet, numéro de membre, statut, date d'inscription, identité paroissiale, permissions `members.view` / `members.update`, traçabilité ; migration additive `photo_path` ; vérification publique limitée à 30 req/min |
 | Autres CRUD métier | `NOT_STARTED` | Paramètres et référentiels non exposés |
 
 ### Routes disponibles
@@ -305,7 +315,7 @@ Le tableau ci-dessous reflète l'état réel de chaque module.
 | Dépenses | `TESTED` | `TESTED` (Phase 8A) | `TESTED` (Phase 8B) | `IMPLEMENTED` (câblage `/api/v1/expenses`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 19 tests unitaires/widgets Flutter) |
 | Dashboard / statistiques | `TESTED` | `TESTED` (Phase 9B) | `TESTED` (Phase 9C) | `IMPLEMENTED` (câblage `/api/v1/dashboard/*`, validation émulateur à faire) | `TESTED` (14 tests API `DashboardTest` + 11 tests Flutter `dashboard`) |
 | Rapports financiers PDF | `NOT_STARTED` (aucune table dédiée) | `TESTED` (Phase 10A) | `TESTED` (Phase 10B) | `IMPLEMENTED` (câblage `/api/v1/reports/financial/pdf`, validation émulateur à faire) | `TESTED` (17 tests API `FinancialReportTest` + 45 tests Flutter `reports` + 19 tests routeur) |
-| Carte d'identification des membres (bonus Phase 12A) | `TESTED` (schéma existant, aucune migration) | `TESTED` (Phase 12A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (11 tests API `MemberCardTest`) |
+| Carte d'identification des membres (bonus Phase 12A) | `TESTED` (migration additive `photo_path`, membres existants préservés) | `TESTED` (Phase 12A, photo et QR) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (tests API `MemberCardTest`, `MemberPhotoTest`, `MemberCardVerificationTest` + test de migration) |
 
 `TESTED` sur les fondations DB signifie : migrations, contraintes, relations,
 seeders et factories vérifiés par tests. Cela ne vaut pas validation du module
@@ -318,7 +328,8 @@ métier complet.
 | Commande | Résultat |
 |---|---|
 | `php artisan migrate --force` (`paroisse360_dev`) | 13 migrations exécutées avec succès |
-| `php artisan migrate:status` | 17 migrations au statut `Ran` |
+| `php artisan migrate --force` (Phase 12A, `paroisse360_dev`) | 1 migration additive exécutée avec succès : ajout de `members.photo_path`, aucune donnée supprimée |
+| `php artisan migrate:status` | 18 migrations au statut `Ran`, aucune migration en attente (après Phase 12A) |
 | `php artisan db:seed --force` (deux exécutions) | Succès, aucun doublon |
 | Reconstruction + rollback + reconstruction sur base MySQL dédiée | Succès, base de vérification supprimée ensuite |
 | `php artisan test` | 81 tests, 557 assertions, tous réussis avant Phase 7A (dont 20 tests `MemberTest` et 14 tests `EventTest`) |
@@ -331,10 +342,14 @@ métier complet.
 | `php artisan test` (Phase 10A) | 148 tests, 1446 assertions, tous réussis (aucune régression) |
 | `php artisan test --filter=UserTest` (Phase 11A) | 26 tests, 135 assertions, tous réussis |
 | `php artisan test` (Phase 11A) | 174 tests, 1581 assertions, tous réussis (aucune régression) |
-| `php artisan test --filter=MemberCardTest` (Phase 12A) | 11 tests, 60 assertions, tous réussis |
-| `php artisan test` (Phase 12A) | 185 tests, 1641 assertions, tous réussis (aucune régression) |
-| `php vendor/bin/pint --test` (fichiers Phase 12A) | Réussi sur les 5 fichiers créés/modifiés |
-| Génération PDF de contrôle (Phase 12A) | Carte 85,6 × 54 mm générée hors tests (18 216 octets, 1 page), rendu contrôlé visuellement : en-tête, nom, numéro, badge de statut, pied de carte, date d'inscription |
+| `php artisan test --filter=MemberCardTest` (Phase 12A initiale) | 11 tests, 60 assertions, tous réussis |
+| `php artisan test --filter='MemberPhotoTest\|MemberCardVerificationTest\|MemberCardTest\|MemberPhotoMigrationTest'` (Phase 12A complétée) | 41 tests, 273 assertions, tous réussis après correction du test de flux binaire |
+| `php artisan test` (Phase 12A complétée) | 215 tests, 1854 assertions, tous réussis (aucune régression) |
+| `php vendor/bin/pint --test` (fichiers Phase 12A complétée) | Réussi sur les 17 fichiers créés/modifiés |
+| `composer validate --strict` (Phase 12A complétée) | `composer.json` valide, aucune alerte |
+| `php artisan migrate --pretend` (Phase 12A complétée) | SQL généré : `alter table members add photo_path varchar(255) null after email` ; migration ensuite appliquée avec `migrate --force`, sans réinitialisation |
+| Génération PDF de contrôle (Phase 12A initiale) | Carte 85,6 × 54 mm générée hors tests (18 216 octets, 1 page), rendu contrôlé visuellement : en-tête, nom, numéro, badge de statut, pied de carte, date d'inscription |
+| Génération PDF de contrôle (Phase 12A complétée) | Carte 85,6 × 54 mm avec photo et QR générée hors tests (40 963 octets, 1 page), rendue via HTML et visionneuse PDF : photo privée, QR lisible, mention « Scanner pour vérifier », badge Archivé, pied de carte et date d'inscription contrôlés |
 | `php vendor/bin/pint --test` (fichiers Phase 11A) | Réussi sur les 12 fichiers créés/modifiés |
 | `php vendor/bin/pint --test` (fichiers Phase 10A) | Réussi sur les 7 fichiers créés/modifiés |
 | Génération PDF de contrôle (Phase 10A) | PDF A4 multi-devises généré hors tests (42 322 octets, 3 pages) ; template du rapport contrôlé visuellement via son rendu HTML (en-tête, métadonnées, tableaux, totaux, détails) |
@@ -439,31 +454,39 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
   propres rôles masquée ; activation/désactivation soumise à
   `users.deactivate`. Ces choix d'interface restent à valider par le
   propriétaire.
-- Carte d'identification des membres (Phase 12A, bonus) : réutilisation de la
-  permission `members.view` faute de permission dédiée validée ; carte générée
-  pour tout membre existant, y compris archivé, avec badge de statut explicite ;
-  aucune photo affichée car le schéma `members` n'a pas de champ photo ;
-  monogramme à la place ; QR code volontairement exclu ; logo paroissial limité
-  à un fichier local sûr issu de `parish_settings.logo_path` ; format physique
-  85,6 × 54 mm (carte bancaire). Ces choix restent à valider par le
-  propriétaire, notamment l'ajout éventuel d'une permission dédiée
-  (`members.card.export`) et d'un champ photo.
+- Carte d'identification des membres (Phase 12A, bonus) : `members.view` est
+  réutilisée pour la carte et la consultation de photo ; `members.update` est
+  requise pour l'upload et la suppression de photo ; aucune nouvelle permission
+  n'a été créée. La photo est privée (disque `local`, chemin relatif, UUID,
+  JPEG/PNG/WebP, 5 Mo), le QR code encode uniquement une URL publique signée et
+  l'archivage reste visible sans jamais présenter un membre archivé comme actif.
+  L'URL publique est configurée par `PAROISSE360_CARD_VERIFICATION_URL` (repli
+  `APP_URL`) et doit être un domaine public sans localhost ni IP locale. Restent
+  à valider par le propriétaire : permission dédiée éventuelle
+  (`members.card.export`), URL publique réelle, politique de conservation des
+  photos, durée/rotation des signatures et stratégie de révocation.
 
 ---
 
 ## 8. Prochaine étape recommandée
 
-**Phase 12A — Backend Laravel de la carte d'identification des membres (bonus) : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 11 tests `MemberCardTest`, suite complète 185 tests réussis, Pint réussi, rendu PDF contrôlé visuellement). Revue du rapport, tests manuels Postman et validation explicite du propriétaire requis avant de déclarer la phase `COMPLETED` et avant de commencer la Phase 12B.**
+**Phase 12A — Backend Laravel de la carte d'identification des membres, photo et QR code (bonus) : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 215 tests backend / 1854 assertions, 41 tests ciblés / 273 assertions, Pint réussi, migration vérifiée puis appliquée, rendu PDF photo + QR contrôlé visuellement). Revue du rapport, tests manuels Postman et validation explicite du propriétaire requis avant de déclarer la phase `COMPLETED` et avant de commencer la Phase 12B.**
 
-Notes Phase 12A :
-- Endpoint ajouté : `GET /api/v1/members/{member}/card/pdf`, protégé par `members.view`, avec authentification Sanctum et compte actif. Membre inexistant → `404 NOT_FOUND`.
-- Service `MemberCardService` en lecture seule : nom complet, numéro de membre, statut (`Actif`/`Archivé`), date d'inscription, identité paroissiale (`parish_settings`), logo local optionnel et monogramme. Aucun champ absent n'est inventé.
-- Renderer `MemberCardPdfRenderer` réutilisant `dompdf/dompdf` comme la Phase 10A, avec ressources distantes, PHP et JavaScript désactivés. PDF généré en mémoire, une page de 242,65 × 153,07 points (85,6 × 54 mm), aucun fichier écrit sur le disque, aucun chemin exposé.
-- Réponse binaire avec `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="carte-membre_{member_number}.pdf"`, `Content-Length`, `Cache-Control: no-store` et `X-Content-Type-Options: nosniff`.
-- Génération tracée dans `activity_logs` (`member.card.generated`) avec le membre, son numéro, le nom du fichier et l'IP ; aucune donnée personnelle supplémentaire dupliquée.
-- Tests : 11 tests `MemberCardTest` (authentification, permission absente, compte inactif, membre inexistant, PDF valide et en-têtes, traçabilité, champs facultatifs et photo absente, logo absent, logo local sûr et rejet d'un chemin non sûr, identité construite, statut archivé, permission `members.view` seule).
-- Aucune migration, aucun seeder, aucune modification des modules métier existants, aucun fichier Flutter et aucun commit.
-- Vérifications manuelles Postman restant à exécuter : génération avec un compte `members.view`, membre actif, membre archivé, membre inexistant (`404`), compte sans permission (`403`), téléchargement et ouverture du PDF, contrôle du journal d'activité.
+Notes Phase 12A complétée :
+- Endpoints ajoutés : `GET /api/v1/members/{member}/card/pdf` (`members.view`), `GET /api/v1/members/{member}/photo` (`members.view`), `POST` et `DELETE /api/v1/members/{member}/photo` (`members.update`), et `GET /api/v1/public/member-verifications/{member}` (public, signature obligatoire, `throttle:30,1`).
+- Migration additive `2026_12_03_000000_add_photo_path_to_members_table` : colonne `members.photo_path` `VARCHAR(255)` nullable, sans suppression ni réinitialisation. Les membres existants restent inchangés avec `photo_path = NULL`. Elle a été vérifiée en `--pretend`, puis appliquée sur `paroisse360_dev` ; `migrate:status` affiche 18 migrations `Ran` et aucune en attente.
+- Service `MemberPhotoService` : stockage sur le disque privé `local` sous `members/photos/`, nom UUID, validation MIME réelle et contenu image, formats JPEG/PNG/WebP, limite 5 Mo, remplacement avec nettoyage de l'ancien fichier après succès, suppression sans supprimer le fidèle, chemins relatifs uniquement.
+- `MemberResource` expose `has_photo` et `photo_url` (relative) sans exposer `photo_path` ni chemin absolu. L'endpoint photo renvoie un flux binaire avec `Content-Type`, `Content-Disposition: inline`, cache privé et `X-Content-Type-Options: nosniff`.
+- Service `MemberVerificationUrlService` : URL publique validée strictement (schéma HTTP/HTTPS, hôte public, pas de localhost/IP locale, pas de chemin), signature HMAC-SHA256 avec `APP_KEY`. Le QR code est généré localement par `App\Reporting\MemberCardQrCode` avec `endroid/qr-code` (PNG, niveau de correction moyen) et incorporé en data URI.
+- Vérification publique : signature contrôlée avant lecture en base, réponse minimale `card_valid`, nom complet, numéro de membre, nom de paroisse, statut et résultat (`valid_active` / `valid_archived`). Aucune donnée personnelle sensible (téléphone, email, adresse, date de naissance, notes) et aucune donnée membre pour une signature invalide.
+- Carte PDF conservée au format 85,6 × 54 mm, une page, avec photo privée ou monogramme, QR code et mention « Scanner pour vérifier », badge `Actif`/`Archivé`, identité paroissiale, date d'inscription. Renderer Dompdf existant réutilisé, ressources distantes/PHP/JavaScript toujours désactivés.
+- Traçabilité : `member.card.generated`, `member.photo.updated`, `member.photo.deleted`. Aucun chemin absolu ni contenu binaire dans les journaux.
+- Tests : `MemberCardTest`, `MemberPhotoTest`, `MemberCardVerificationTest` et `MemberPhotoMigrationTest` couvrent upload/view/delete, permissions, formats, taille, remplacement, 404 contrôlés, URL locale rejetée, signature valide/invalide/absente, membre actif/archivé/introuvable, rate limiting, absence de données personnelles et présence du QR dans le PDF.
+- Configuration : `PAROISSE360_CARD_VERIFICATION_URL` documentée dans `.env.example` ; la génération échoue explicitement (`CARD_VERIFICATION_URL_INVALID`) si l'URL est absente ou locale. En développement, une URL publique réelle (tunnel, environnement de recette ou domaine) est donc nécessaire pour générer une carte.
+- Dépendances : `endroid/qr-code` 6.1.0, `bacon/bacon-qr-code` 3.1.1 et `dasprid/enum` 1.0.7 ajoutés. La contrainte `php` de `backend/composer.json` est passée de `^8.3` à `^8.4`, conformément au README et aux instructions du projet (PHP 8.4), car `endroid/qr-code` 6.1.0 exige PHP `^8.4`.
+- Environnement : le PHP local a `upload_max_filesize=2M` ; la limite applicative de 5 Mo nécessite de relever cette valeur (et `post_max_size`) sur le serveur pour les tests manuels de fichiers réels supérieurs à 2 Mo.
+- Aucun fichier Flutter, aucun autre module métier, aucune Phase 12B, aucun commit/push/merge. Aucune migration destructive, aucun `migrate:fresh` ni `db:wipe`.
+- Vérifications manuelles Postman restant à exécuter : carte avec compte `members.view`, membre actif/archivé/inexistant, photo (upload JPEG/PNG/WebP, remplacement, suppression, view, 403/422/404), URL de vérification valide, signature altérée, absence de signature, membre introuvable avec signature valide, rate limiting 429, scan du QR imprimé et contrôle du journal d'activité.
 
 **Phase 11B — Frontend Flutter de l'administration des utilisateurs : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 50 tests `test/features/users`, 21 tests `test/app/router`, `flutter analyze --no-pub` sans erreur, suite complète 299 tests réussis pour 5 échecs préexistants dans `test/features/events/`). Validation manuelle sur émulateur et validation explicite du propriétaire requises avant de déclarer la phase `COMPLETED`.**
 

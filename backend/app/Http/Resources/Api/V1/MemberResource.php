@@ -33,6 +33,10 @@ final class MemberResource extends JsonResource
             'full_name' => $fullName,
             'phone' => $member->phone,
             'email' => $member->email,
+            'has_photo' => $member->photo_path !== null,
+            'photo_url' => $member->photo_path !== null
+                ? route('api.v1.members.photo.show', ['member' => $member->id], false)
+                : null,
             'gender' => $member->gender,
             'birth_date' => $member->birth_date?->toDateString(),
             'address' => $member->address,
@@ -54,4 +58,3 @@ final class MemberResource extends JsonResource
         ];
     }
 }
-

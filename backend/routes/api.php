@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\V1\FinancialReportController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MemberCardController;
 use App\Http\Controllers\Api\V1\MemberController;
+use App\Http\Controllers\Api\V1\MemberPhotoController;
+use App\Http\Controllers\Api\V1\PublicMemberVerificationController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +31,12 @@ Route::middleware('throttle:60,1')->group(function (): void {
 Route::post('/auth/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1')
     ->name('api.v1.auth.login');
+
+// Vérification publique d'une carte : aucune authentification, signature obligatoire.
+Route::get('/public/member-verifications/{member}', [PublicMemberVerificationController::class, 'show'])
+    ->whereNumber('member')
+    ->middleware('throttle:30,1')
+    ->name('api.v1.public.member-verifications.show');
 
 Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])->group(function (): void {
     // Routes protégées par token Bearer (modules métier à venir).
@@ -111,6 +119,21 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
         ->whereNumber('member')
         ->middleware('permission:members.restore')
         ->name('api.v1.members.restore');
+
+    Route::get('/members/{member}/photo', [MemberPhotoController::class, 'show'])
+        ->whereNumber('member')
+        ->middleware('permission:members.view')
+        ->name('api.v1.members.photo.show');
+
+    Route::post('/members/{member}/photo', [MemberPhotoController::class, 'store'])
+        ->whereNumber('member')
+        ->middleware('permission:members.update')
+        ->name('api.v1.members.photo.store');
+
+    Route::delete('/members/{member}/photo', [MemberPhotoController::class, 'destroy'])
+        ->whereNumber('member')
+        ->middleware('permission:members.update')
+        ->name('api.v1.members.photo.destroy');
 
     Route::get('/members/{member}/card/pdf', [MemberCardController::class, 'download'])
         ->whereNumber('member')

@@ -528,6 +528,11 @@ Les formulaires doivent préserver les entrées si une erreur réseau ou de vali
 - Les permissions de génération/téléchargement doivent être vérifiées par le backend.
 - Les PDF doivent afficher les devises séparément et respecter la période demandée.
 - Ne pas intégrer de génération PDF côté client si cela nécessite de reproduire des calculs financiers sensibles ou si le backend fournit déjà le document.
+- Les photos des fidèles sont stockées sur le disque privé Laravel `local` (`storage/app/private/members/photos/`), avec un nom aléatoire et un chemin relatif en base (`members.photo_path`). Elles ne sont jamais servies comme fichiers publics : l'accès passe par un endpoint authentifié protégé par `members.view`.
+- Les uploads de photos sont validés côté serveur (MIME réel, contenu image, formats JPEG/PNG/WebP, taille maximale 5 Mo). Le remplacement et la suppression nettoient les anciens fichiers après succès de la mise à jour en base.
+- Le serveur PHP doit autoriser au moins 5 Mo par fichier (`upload_max_filesize`) et une taille POST suffisante (`post_max_size`, par exemple 8 Mo). L'environnement local WAMP actuel est limité à 2 Mo : cette limite doit être relevée pour tester de vrais fichiers supérieurs à 2 Mo. La validation applicative reste fixée à 5 Mo.
+- La carte de membre est rendue en mémoire avec Dompdf. Le QR code de vérification est généré localement avec `endroid/qr-code` et incorporé en PNG ; aucun service externe n'est appelé. Le QR code encode uniquement une URL publique signée, sans données personnelles. L'extension PHP `gd` est requise pour produire le QR code et manipuler les images.
+- L'URL de vérification publique est construite à partir de `PAROISSE360_CARD_VERIFICATION_URL` (repli `APP_URL`) et signée avec `APP_KEY`. Elle doit être publique et ne jamais contenir `localhost` ou une adresse IP locale. La rotation de `APP_KEY` invalide les anciennes cartes ; `APP_PREVIOUS_KEYS` permet une transition contrôlée.
 
 ## 12. Environnements
 

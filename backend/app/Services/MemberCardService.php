@@ -4,13 +4,15 @@ namespace App\Services;
 
 use App\Models\Member;
 use App\Models\ParishSetting;
+use App\Reporting\MemberCardQrCode;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Construction en lecture seule des données de la carte d'identification.
  *
  * Le service ne modifie aucune donnée. Il ne présente que les informations
  * réellement disponibles : aucun champ facultatif absent n'est inventé, la
- * photo n'est renseignée que si un fichier exploitable existe et le logo
+ * photo n'est renseignée que si un fichier privé exploitable existe et le logo
  * paroissial n'est résolu que dans des répertoires locaux maîtrisés.
  */
 final class MemberCardService
@@ -26,25 +28,51 @@ final class MemberCardService
         'image/gif',
     ];
 
+    private const ALLOWED_PHOTO_MIME_TYPES = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+    ];
+
     private const MAX_LOGO_BYTES = 2_097_152;
+
+    private const MAX_PHOTO_BYTES = 5_242_880;
+
+    private const PHOTO_MAX_WIDTH_POINTS = 48.0;
+
+    private const PHOTO_MAX_HEIGHT_POINTS = 56.0;
+
+    public function __construct(
+        private readonly MemberVerificationUrlService $verificationUrlService,
+        private readonly MemberCardQrCode $qrCode,
+    ) {}
 
     /**
      * @return array<string, mixed>
      */
     public function build(Member $member): array
     {
+        $photo = $this->memberPhoto($member->photo_path);
+        $verificationUrl = $this->verificationUrlService->for($member);
+
         return [
             'parish' => $this->parishIdentity(),
             'member' => [
                 'full_name' => $this->fullName($member),
                 'member_number' => $member->member_number,
                 'initials' => $this->initials($member),
-                'photo' => null,
+                'photo' => $photo['data_uri'] ?? null,
+                'photo_width' => $photo['width'] ?? null,
+                'photo_height' => $photo['height'] ?? null,
                 'status' => [
                     'code' => $member->status,
                     'label' => $this->statusLabel($member->status),
                 ],
                 'registration_date' => $member->registration_date?->format('d/m/Y'),
+            ],
+            'verification' => [
+                'url' => $verificationUrl,
+                'qr' => $this->qrCode->dataUri($verificationUrl),
             ],
         ];
     }
@@ -101,6 +129,71 @@ final class MemberCardService
         }
 
         return self::STATUS_LABELS[$status] ?? ucfirst($status);
+    }
+
+    /**
+     * Charge la photo privée et la redimensionne virtuellement pour la carte.
+     *
+     * @return array{data_uri: string, width: float, height: float}|null
+     */
+    private function memberPhoto(?string $photoPath): ?array
+    {
+        if ($photoPath === null
+            || str_contains($photoPath, '..')
+            || str_contains($photoPath, '\\')
+            || str_contains($photoPath, "\0")
+            || str_starts_with($photoPath, '/')
+            || ! str_starts_with($photoPath, MemberPhotoService::DIRECTORY.'/')) {
+            return null;
+        }
+
+        $disk = Storage::disk(MemberPhotoService::DISK);
+
+        if (! $disk->exists($photoPath)) {
+            return null;
+        }
+
+        $size = $disk->size($photoPath);
+
+        if (! is_int($size) || $size <= 0 || $size > self::MAX_PHOTO_BYTES) {
+            return null;
+        }
+
+        $contents = $disk->get($photoPath);
+
+        if (! is_string($contents) || $contents === '') {
+            return null;
+        }
+
+        $info = @getimagesizefromstring($contents);
+
+        if (! is_array($info)) {
+            return null;
+        }
+
+        $mime = $info['mime'] ?? null;
+        $sourceWidth = $info[0] ?? null;
+        $sourceHeight = $info[1] ?? null;
+
+        if (! is_string($mime)
+            || ! in_array($mime, self::ALLOWED_PHOTO_MIME_TYPES, true)
+            || ! is_int($sourceWidth)
+            || ! is_int($sourceHeight)
+            || $sourceWidth <= 0
+            || $sourceHeight <= 0) {
+            return null;
+        }
+
+        $scale = min(
+            self::PHOTO_MAX_WIDTH_POINTS / $sourceWidth,
+            self::PHOTO_MAX_HEIGHT_POINTS / $sourceHeight,
+        );
+
+        return [
+            'data_uri' => 'data:'.$mime.';base64,'.base64_encode($contents),
+            'width' => round($sourceWidth * $scale, 2),
+            'height' => round($sourceHeight * $scale, 2),
+        ];
     }
 
     /**

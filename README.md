@@ -33,7 +33,7 @@ paroisse360/
 
 ## Prérequis
 
-- PHP 8.4 avec les extensions `pdo_mysql`, `mbstring`, `openssl`, `intl`, `zip`.
+- PHP 8.4 avec les extensions `pdo_mysql`, `mbstring`, `openssl`, `intl`, `zip`, `gd` (QR code et images) et `fileinfo` (validation MIME des photos).
 - Composer 2.
 - MySQL 8+ (WAMP/MAMP ou serveur local).
 - Flutter 3.50+ et Android SDK.
@@ -63,6 +63,14 @@ php artisan migrate
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
+Pour générer les cartes de membre, définir
+`PAROISSE360_CARD_VERIFICATION_URL` avec une URL publique réellement accessible
+depuis un téléphone (par exemple `https://api.paroisse360.cd`). Si la variable est
+vide, `APP_URL` est utilisée ; la génération échoue explicitement si l'URL
+configurée est `localhost` ou une adresse IP locale. Le serveur PHP doit aussi
+autoriser les fichiers de 5 Mo (`upload_max_filesize`, `post_max_size`) et
+disposer des extensions `gd` et `fileinfo`.
+
 Vérification :
 
 ```text
@@ -86,8 +94,9 @@ vendor\bin\pint --test
 ```
 
 > Les tests utilisent SQLite en mémoire (`phpunit.xml`) pour rester rapides et
-> indépendants d'un serveur MySQL. Les migrations sont vérifiées sur MySQL avec
-> `php artisan migrate:fresh`.
+> indépendants d'un serveur MySQL. Les migrations sont vérifiées avec
+> `php artisan migrate --pretend`, les tests de migration, et une base MySQL
+> dédiée si nécessaire, sans réinitialiser la base de développement.
 
 ## Démarrage du frontend
 

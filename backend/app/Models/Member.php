@@ -26,6 +26,7 @@ class Member extends Model
         'first_name',
         'phone',
         'email',
+        'photo_path',
         'gender',
         'birth_date',
         'address',

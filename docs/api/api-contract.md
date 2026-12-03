@@ -658,42 +658,194 @@ La carte n'affiche que les informations réellement disponibles :
 - Statut du membre (`Actif` ou `Archivé`) sous forme de badge explicite.
 - Date d'inscription (`registration_date`) si elle est renseignée.
 - Adresse, téléphone et email de la paroisse lorsqu'ils sont renseignés.
-- Monogramme calculé à partir des initiales lorsqu'aucune photo n'est
-  disponible.
+- Photo privée du membre lorsque `members.photo_path` pointe vers un fichier
+  local autorisé. En l'absence de photo, le monogramme calculé à partir des
+  initiales est conservé.
+- QR code de vérification et mention « Scanner pour vérifier ».
 
-Le schéma actuel de `members` ne contient aucun champ photo. Aucune photo n'est
-donc affichée et aucun emplacement photo n'est inventé : le monogramme est
-présenté comme tel. Une photo pourra être ajoutée ultérieurement après décision
-sur le stockage, l'upload et la confidentialité.
+La photo et le QR code sont incorporés directement au PDF. Le format carte
+bancaire (85,6 × 54 mm, une seule page) et le contenu minimal sont conservés.
+Aucune donnée personnelle supplémentaire (téléphone, adresse, date de naissance,
+email, notes) n'est ajoutée à la carte.
 
-Aucun QR code n'est généré dans cette version. Le numéro de membre est stable et
-unique, mais aucun mécanisme sécurisé de vérification publique n'existe encore.
+#### 5.7.2 Photo du membre
 
-#### 5.7.2 Permissions et traçabilité
+La migration additive `add_photo_path_to_members_table` ajoute
+`members.photo_path` (`VARCHAR(255)`, nullable). Cette colonne contient
+uniquement un chemin relatif sur le disque privé `local`
+(`storage/app/private`), sous `members/photos/`. Aucune donnée binaire n'est
+stockée en base et les membres existants conservent `photo_path = NULL`.
 
-La génération réutilise `members.view`, car la carte n'expose que des données
-déjà consultables avec cette permission. Aucun nouveau rôle, seeder ou migration
-n'a été ajouté. Une permission dédiée (`members.card.export` par exemple)
-pourra être introduite si le propriétaire souhaite restreindre l'impression
-physique.
+Caractéristiques de l'upload :
 
-Chaque génération est tracée dans `activity_logs` avec l'action
-`member.card.generated`, le membre concerné, son numéro, le nom du fichier et
-l'adresse IP. Les données personnelles ne sont pas dupliquées dans le journal.
+- Champ multipart `photo`, formats JPEG, PNG et WebP uniquement.
+- Type MIME et contenu réel vérifiés (`image`, `mimes`, `mimetypes`).
+- Taille maximale : 5 Mo.
+- Nom de fichier aléatoire (UUID) et extension déduite du MIME vérifié ; le nom
+  fourni par le client n'est jamais utilisé.
+- Disque privé `local` ; aucun accès public direct par simple connaissance du
+  chemin.
+- En cas d'échec de la mise à jour en base, le nouveau fichier est supprimé.
+  Lors d'un remplacement, l'ancien fichier n'est supprimé qu'après succès du
+  stockage et de la mise à jour en base.
+
+Le serveur PHP doit être configuré avec `upload_max_filesize` et `post_max_size`
+suffisants pour accepter 5 Mo (par exemple 6 Mo et 8 Mo). La limite applicative
+reste 5 Mo ; une limite PHP inférieure produirait un rejet avant la validation
+Laravel.
+
+**POST** `/members/{id}/photo` (Permission : `members.update`)
+
+Authentification : `Authorization: Bearer {token}`. Compte actif requis.
+Requête `multipart/form-data` avec le champ `photo`. Retourne `200` avec le
+`MemberResource` mis à jour.
+
+```json
+{
+  "success": true,
+  "message": "Photo du fidèle mise à jour avec succès.",
+  "data": {
+    "id": 12,
+    "member_number": "MEM-000012",
+    "has_photo": true,
+    "photo_url": "/api/v1/members/12/photo"
+  }
+}
+```
+
+**GET** `/members/{id}/photo` (Permission : `members.view`)
+
+Retourne le flux binaire de la photo privée. La réponse n'expose jamais le
+chemin absolu du serveur.
+
+```http
+Content-Type: image/jpeg
+Content-Disposition: inline; filename="photo-membre_12.jpg"
+Cache-Control: private, max-age=300, must-revalidate
+X-Content-Type-Options: nosniff
+```
+
+**DELETE** `/members/{id}/photo` (Permission : `members.update`)
+
+Supprime la photo et le fichier privé associé sans supprimer le fidèle. Retourne
+`200` avec le `MemberResource` mis à jour. Retourne `404` (`PHOTO_NOT_FOUND`) si
+le fidèle n'a pas de photo.
+
+Le `MemberResource` expose `has_photo` (booléen) et `photo_url` (URL relative ou
+`null`). Il n'expose jamais `photo_path`. Flutter peut utiliser `photo_url` avec
+le même client Dio authentifié.
+
+#### 5.7.3 QR code et vérification publique
+
+Chaque carte contient un QR code généré localement (aucun service externe),
+sous forme de PNG en data URI, avec un niveau de correction d'erreur moyen. Le
+QR code encode uniquement une URL de vérification signée.
+
+L'URL est signée en HMAC-SHA256 avec la clé applicative (`APP_KEY`) et ne
+contient que l'identifiant technique du membre. Elle ne contient ni nom, ni
+téléphone, ni email, ni adresse, ni date de naissance, ni numéro de membre, ni
+notes.
+
+**GET** `/public/member-verifications/{member}?signature={signature}`
+
+Endpoint public, sans token Sanctum, protégé par une limitation de fréquence de
+30 requêtes par minute et par IP. La signature est vérifiée avant toute lecture
+en base afin de ne pas révéler l'existence d'un membre avec une signature
+invalide.
+
+Réponse `200` pour une carte authentique :
+
+```json
+{
+  "success": true,
+  "message": "Vérification de la carte effectuée.",
+  "data": {
+    "card_valid": true,
+    "member": {
+      "full_name": "Kabasele Jean",
+      "member_number": "MEM-000123",
+      "parish_name": "Paroisse360",
+      "status": "active",
+      "status_label": "Actif"
+    },
+    "verification": {
+      "result": "valid_active",
+      "message": "Carte authentique. Membre actif."
+    }
+  }
+}
+```
+
+Un membre archivé retourne `status: "archived"`, `status_label: "Archivé"`,
+`verification.result: "valid_archived"` et le message
+« Carte authentique. Membre archivé. ». Il n'est jamais présenté comme actif.
+
+Distinction des résultats :
+
+- Carte authentique et membre actif : `200`, `valid_active`.
+- Carte authentique et membre archivé : `200`, `valid_archived`.
+- Signature absente, altérée ou invalide : `403`,
+  `INVALID_VERIFICATION_SIGNATURE`, sans données membre.
+- Signature valide mais membre introuvable : `404`,
+  `VERIFICATION_MEMBER_NOT_FOUND`, sans données membre.
+
+La signature est permanente pour permettre l'utilisation durable d'une carte
+physique. Une rotation de `APP_KEY` invalide toutes les cartes déjà imprimées ;
+les anciennes clés peuvent être conservées temporairement dans
+`APP_PREVIOUS_KEYS` pour valider les cartes existantes pendant une transition.
+Une révocation individuelle de carte n'est pas prévue dans ce MVP ; l'archivage
+du membre est reflété par la vérification publique, et une suppression directe
+en base produit une réponse `404`.
+
+L'URL publique est construite à partir de
+`PAROISSE360_CARD_VERIFICATION_URL`, avec `APP_URL` comme valeur de repli. Elle
+doit être une URL publique accessible depuis un téléphone, sans `localhost`, sans
+adresse IP locale et sans chemin applicatif. La génération de la carte échoue
+avec `500 CARD_VERIFICATION_URL_INVALID` si cette configuration est absente ou
+locale. HTTPS est recommandé ; en production derrière un proxy, la configuration
+des proxies de confiance doit permettre à Laravel de reconstruire le même
+schéma et le même hôte que l'URL signée.
+
+#### 5.7.4 Permissions et traçabilité
+
+La génération de la carte réutilise `members.view`, car la carte n'expose que
+des données déjà consultables avec cette permission. L'upload et la suppression
+de photo nécessitent `members.update` ; la consultation de photo nécessite
+`members.view`. Aucun nouveau rôle, seeder ou permission n'a été ajouté.
+
+Les actions sont tracées dans `activity_logs` :
+
+- `member.card.generated` : génération de la carte PDF.
+- `member.photo.updated` : upload ou remplacement de photo.
+- `member.photo.deleted` : suppression de photo.
+
+Les journaux ne contiennent ni contenu binaire ni chemin absolu. Les données
+personnelles ne sont pas dupliquées inutilement.
 
 Le PDF est produit en mémoire (`dompdf/dompdf`, même moteur que le rapport
-financier de la Phase 10A). Aucun fichier n'est écrit sur le disque et aucun
+financier de la Phase 10A). Aucun fichier PDF n'est écrit sur le disque et aucun
 chemin de stockage interne n'est exposé. Les ressources distantes, le PHP et le
-JavaScript sont désactivés dans le moteur de rendu.
+JavaScript sont désactivés dans le moteur de rendu. Le QR code est généré
+localement via `endroid/qr-code` (qui s'appuie sur `bacon/bacon-qr-code`) et
+nécessite l'extension PHP GD.
 
-#### 5.7.3 Codes d'erreur
+#### 5.7.5 Codes d'erreur
 
 | Cas | Statut | Code |
 |---|---|---|
 | Token absent ou invalide | `401` | `UNAUTHENTICATED` |
 | Compte inactif | `403` | `ACCOUNT_INACTIVE` |
-| Permission `members.view` absente | `403` | `FORBIDDEN` |
+| Permission absente | `403` | `FORBIDDEN` |
 | Membre inexistant | `404` | `NOT_FOUND` |
+| Photo absente | `404` | `PHOTO_NOT_FOUND` |
+| Fichier photo invalide ou trop volumineux | `422` | `VALIDATION_ERROR` |
+| Type de photo non autorisé (défense en profondeur) | `422` | `UNSUPPORTED_PHOTO_TYPE` |
+| Échec de stockage de la photo | `500` | `PHOTO_STORAGE_ERROR` |
+| URL publique de vérification absente ou locale | `500` | `CARD_VERIFICATION_URL_INVALID` |
+| Clé applicative absente | `500` | `CARD_SIGNING_KEY_MISSING` |
+| Signature de vérification invalide | `403` | `INVALID_VERIFICATION_SIGNATURE` |
+| Membre introuvable avec une signature valide | `404` | `VERIFICATION_MEMBER_NOT_FOUND` |
+| Limitation de fréquence publique dépassée | `429` | `TOO_MANY_REQUESTS` |
 | Erreur interne de génération | `500` | `SERVER_ERROR` |
 
 Les erreurs respectent l'enveloppe JSON standard (`success: false`, `message`,
@@ -1835,7 +1987,11 @@ Résumé des endpoints :
 | Fidèles | PUT | `/members/{id}` |
 | Fidèles | POST | `/members/{id}/archive` |
 | Fidèles | POST | `/members/{id}/restore` |
+| Fidèles | GET | `/members/{id}/photo` |
+| Fidèles | POST | `/members/{id}/photo` |
+| Fidèles | DELETE | `/members/{id}/photo` |
 | Fidèles | GET | `/members/{id}/card/pdf` |
+| Vérification publique | GET | `/public/member-verifications/{id}` |
 | Événements | GET | `/events` |
 | Événements | POST | `/events` |
 | Événements | GET | `/events/{id}` |
@@ -1918,9 +2074,12 @@ Les éléments suivants doivent être confirmés avec le SFD, le document de bas
   ses propres rôles et protection du dernier administrateur actif. Ces règles sont
   implémentées en Phase 11A et restent à valider par le propriétaire.
 - Carte d'identification des membres (Phase 12A, bonus) : permission définitive
-  (`members.view` réutilisée par défaut), ajout éventuel d'une permission dédiée,
-  ajout éventuel d'un champ photo et d'un QR code avec mécanisme de vérification
-  sécurisé. Aucune de ces extensions n'est implémentée à ce stade.
+  (`members.view` réutilisée par défaut) et éventuelle permission dédiée à
+  l'impression. La photo privée et le QR code avec vérification publique signée
+  sont implémentés. Restent à valider par le propriétaire : l'URL publique
+  réelle (`PAROISSE360_CARD_VERIFICATION_URL`), la politique de conservation
+  des photos, la durée de vie des signatures et la stratégie de rotation de
+  `APP_KEY`.
 
 Ne pas inventer ces décisions pendant l'implémentation. Les signaler et demander validation lorsqu'elles bloquent une fonctionnalité.
 

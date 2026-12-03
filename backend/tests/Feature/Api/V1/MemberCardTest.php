@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\MemberCardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -19,6 +20,10 @@ class MemberCardTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        config([
+            'paroisse360.cards.verification_base_url' => 'https://cards.paroisse360.test',
+        ]);
 
         $this->seed();
     }
@@ -166,6 +171,8 @@ class MemberCardTest extends TestCase
         $this->assertStringContainsString('Nsimba', $html);
         $this->assertStringContainsString('MEM-000789', $html);
         $this->assertStringContainsString('Actif', $html);
+        $this->assertStringContainsString('qr-image', $html);
+        $this->assertStringContainsString('Scanner pour vérifier', $html);
         $this->assertStringNotContainsString('Photo de', $html);
         $this->assertStringNotContainsString('<img class="avatar-photo"', $html);
         $this->assertStringNotContainsString('<img class="brand-logo"', $html);
@@ -173,7 +180,27 @@ class MemberCardTest extends TestCase
         $response = $this->cardRequest($user, $member);
 
         $response->assertOk();
-        $this->assertStringStartsWith('%PDF-', (string) $response->getContent());
+        $pdf = (string) $response->getContent();
+        $this->assertStringStartsWith('%PDF-', $pdf);
+        $this->assertStringContainsString('/Subtype /Image', $pdf);
+        $this->assertMatchesRegularExpression(
+            '/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+242\.\d+\s+153\.\d+\s*\]/',
+            $pdf,
+        );
+    }
+
+    public function test_card_generation_is_rejected_when_the_public_verification_url_is_local(): void
+    {
+        config([
+            'paroisse360.cards.verification_base_url' => 'http://localhost:8000',
+        ]);
+
+        $user = $this->createUserWithRole('secretaire');
+        $member = Member::factory()->create();
+
+        $this->cardRequest($user, $member)
+            ->assertStatus(500)
+            ->assertJsonPath('code', 'CARD_VERIFICATION_URL_INVALID');
     }
 
     public function test_service_builds_identity_from_available_member_and_parish_fields(): void
@@ -196,6 +223,62 @@ class MemberCardTest extends TestCase
         $this->assertNull($card['member']['photo']);
         $this->assertNotEmpty($card['parish']['name']);
         $this->assertNull($card['parish']['logo']);
+        $this->assertStringStartsWith(
+            'https://cards.paroisse360.test/api/v1/public/member-verifications/',
+            $card['verification']['url'],
+        );
+        $this->assertStringContainsString('signature=', $card['verification']['url']);
+        $this->assertStringStartsWith('data:image/png;base64,', $card['verification']['qr']);
+    }
+
+    public function test_member_card_embeds_a_private_photo_when_available(): void
+    {
+        Storage::fake('local');
+
+        $user = $this->createUserWithRole('secretaire');
+        $member = Member::factory()->create([
+            'member_number' => 'MEM-000555',
+            'last_name' => 'Kabasele',
+            'post_name' => null,
+            'first_name' => 'Jean',
+        ]);
+
+        Storage::disk('local')->put(
+            'members/photos/member.jpg',
+            $this->jpegBytes(600, 800),
+        );
+        $member->forceFill(['photo_path' => 'members/photos/member.jpg'])->save();
+
+        $card = app(MemberCardService::class)->build($member->fresh());
+        $html = view('reports.member-card', ['card' => $card])->render();
+
+        $this->assertIsString($card['member']['photo']);
+        $this->assertStringStartsWith('data:image/jpeg;base64,', $card['member']['photo']);
+        $this->assertLessThanOrEqual(48.0, $card['member']['photo_width']);
+        $this->assertLessThanOrEqual(56.0, $card['member']['photo_height']);
+        $this->assertStringContainsString('avatar-photo', $html);
+        $this->assertStringContainsString('width: 42pt; height: 56pt;', $html);
+
+        $response = $this->cardRequest($user, $member);
+
+        $response->assertOk();
+        $this->assertStringStartsWith('%PDF-', (string) $response->getContent());
+        $this->assertStringContainsString('/Subtype /Image', (string) $response->getContent());
+    }
+
+    public function test_member_card_ignores_a_photo_path_without_a_file(): void
+    {
+        Storage::fake('local');
+
+        $member = Member::factory()->create();
+        $member->forceFill(['photo_path' => 'members/photos/missing.jpg'])->save();
+
+        $card = app(MemberCardService::class)->build($member->fresh());
+        $html = view('reports.member-card', ['card' => $card])->render();
+
+        $this->assertNull($card['member']['photo']);
+        $this->assertStringNotContainsString('<img class="avatar-photo"', $html);
+        $this->assertStringContainsString('qr-image', $html);
     }
 
     public function test_service_embeds_a_safe_local_parish_logo_and_rejects_unsafe_paths(): void
@@ -253,5 +336,21 @@ class MemberCardTest extends TestCase
         $member = Member::factory()->create();
 
         $this->cardRequest($user, $member)->assertOk();
+    }
+
+    private function jpegBytes(int $width, int $height): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        $this->assertNotFalse($image);
+
+        ob_start();
+        imagejpeg($image, null, 90);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        $this->assertIsString($bytes);
+        $this->assertNotSame('', $bytes);
+
+        return $bytes;
     }
 }

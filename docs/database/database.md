@@ -88,6 +88,7 @@ Le backend applique ces permissions via middleware/policies. Le frontend peut ad
 | `first_name` | VARCHAR(100) nullable | |
 | `phone` | VARCHAR(30) nullable | |
 | `email` | VARCHAR(190) nullable | |
+| `photo_path` | VARCHAR(255) nullable | Chemin relatif sur disque privé ; jamais de binaire |
 | `gender` | VARCHAR(20) nullable | Valeurs documentées |
 | `birth_date` | DATE nullable | Ne doit pas être future |
 | `address` | VARCHAR(255) nullable | |
@@ -99,6 +100,8 @@ Le backend applique ces permissions via middleware/policies. Le frontend peut ad
 | `created_at`, `updated_at` | TIMESTAMP | |
 
 Règles : numéro membre non modifiable par un utilisateur ordinaire; archiver préserve les contributions; les membres archivés restent consultables selon permissions; email/téléphone non obligatoires.
+
+`photo_path` est ajouté par la migration additive `add_photo_path_to_members_table` (Phase 12A). Il est nullable afin de préserver tous les membres existants. Il contient uniquement un chemin relatif sur le disque privé `local` (`storage/app/private/members/photos/`) ; aucune image binaire n'est stockée dans MySQL. Les fichiers sont nommés aléatoirement, limités à 5 Mo et aux formats JPEG, PNG ou WebP. La suppression de la photo ne supprime jamais le membre.
 
 ### 3.4 Groupes/mouvements (option du SFD)
 
@@ -317,6 +320,7 @@ Les migrations Laravel implémentent les tables du présent document. Les préci
 - **Rôles et permissions** : `spatie/laravel-permission` 8.5.1 est installé et ses migrations officielles sont utilisées. Le jeu de permissions seedé reprend l'union des permissions documentées ici et dans le contrat API : `events.cancel` remplace `events.archive`, et `members.restore`, `users.deactivate` / `users.manage_roles`, `settings.view` / `settings.update` sont inclus. La matrice exacte par rôle reste à valider.
 - **Groupes de fidèles** : les tables `member_groups` et `member_group_member` sont créées car documentées comme option. La relation many-to-many est conservée. Aucun groupe initial n'est seedé et aucune administration n'est développée tant que la décision « groupes retenus ou non » n'est pas confirmée.
 - **`members.first_name`** : la colonne reste nullable conformément au présent document, alors que le SFD décrit le prénom comme obligatoire. La validation API devra trancher. `registration_date` n'a pas de valeur par défaut au niveau SQL : elle sera définie par l'application.
+- **`members.photo_path`** : ajouté en Phase 12A par migration additive. Le champ est nullable, n'accepte pas de données binaires et n'est pas exposé directement par l'API. Les photos sont stockées sur le disque privé `local` ; le chemin relatif est résolu côté serveur. Aucune migration destructive ni réinitialisation n'est nécessaire.
 - **Montants financiers** : `DECIMAL(15,2)` est utilisé pour `amount` et `collection_target`. La stricte positivité et les statuts autorisés seront vérifiés par les Form Requests et services métier, sans contrainte `CHECK` SQL, conformément à la section 7.
 - **Références métier** : `member_number`, `reference` (contributions) et `reference` (dépenses) sont uniques en base. Leur génération atomique sera implémentée avec les services métier des phases suivantes.
 - **`parish_settings`** : une seule ligne est créée par le seeder. `timezone` reste nullable et `default_currency_id` est renseigné avec `USD` (devise proposée) en attendant la validation des paramètres officiels.
