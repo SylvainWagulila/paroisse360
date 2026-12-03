@@ -613,6 +613,92 @@ L'archivage ne supprime pas physiquement le fidèle. Retourne `409 Conflict` si 
 
 Permet de réactiver un fidèle précédemment archivé, sous réserve des permissions. Retourne `409 Conflict` si le fidèle n'est pas archivé.
 
+### 5.7 Carte d'identification PDF d'un membre (fonctionnalité bonus)
+
+> Fonctionnalité bonus demandée explicitement par le propriétaire du projet. Elle ne
+> fait pas partie du MVP initial du SFD, qui classait la carte de membre hors
+> périmètre. Les autres modules métier ne sont pas modifiés.
+
+**GET** `/members/{id}/card/pdf` (Permission : `members.view`)
+
+Authentification : `Authorization: Bearer {token}`. Compte actif requis.
+
+Génère la carte d'identification PDF d'un membre existant. Aucun paramètre
+n'est attendu. Le membre est identifié par son identifiant technique (`id`) ;
+un identifiant inexistant retourne `404`.
+
+Réponse en cas de succès : flux binaire PDF au format carte bancaire
+(85,6 × 54 mm, une seule page).
+
+```http
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="carte-membre_MEM-000123.pdf"
+Content-Length: 18216
+Cache-Control: no-store, no-cache, must-revalidate, private
+X-Content-Type-Options: nosniff
+```
+
+Le nom du fichier suit le format :
+
+```text
+carte-membre_{member_number}.pdf
+```
+
+Le numéro de membre est assaini avant d'être placé dans le nom du fichier ; si
+le membre n'a pas de numéro exploitable, l'identifiant technique est utilisé.
+
+#### 5.7.1 Contenu de la carte
+
+La carte n'affiche que les informations réellement disponibles :
+
+- Nom de la paroisse issu de `parish_settings`, avec le logo paroissial
+  uniquement si `logo_path` pointe vers un fichier local lisible et autorisé.
+- Nom complet du membre (`last_name`, `post_name`, `first_name`).
+- Numéro de membre (`member_number`, format `MEM-000001`).
+- Statut du membre (`Actif` ou `Archivé`) sous forme de badge explicite.
+- Date d'inscription (`registration_date`) si elle est renseignée.
+- Adresse, téléphone et email de la paroisse lorsqu'ils sont renseignés.
+- Monogramme calculé à partir des initiales lorsqu'aucune photo n'est
+  disponible.
+
+Le schéma actuel de `members` ne contient aucun champ photo. Aucune photo n'est
+donc affichée et aucun emplacement photo n'est inventé : le monogramme est
+présenté comme tel. Une photo pourra être ajoutée ultérieurement après décision
+sur le stockage, l'upload et la confidentialité.
+
+Aucun QR code n'est généré dans cette version. Le numéro de membre est stable et
+unique, mais aucun mécanisme sécurisé de vérification publique n'existe encore.
+
+#### 5.7.2 Permissions et traçabilité
+
+La génération réutilise `members.view`, car la carte n'expose que des données
+déjà consultables avec cette permission. Aucun nouveau rôle, seeder ou migration
+n'a été ajouté. Une permission dédiée (`members.card.export` par exemple)
+pourra être introduite si le propriétaire souhaite restreindre l'impression
+physique.
+
+Chaque génération est tracée dans `activity_logs` avec l'action
+`member.card.generated`, le membre concerné, son numéro, le nom du fichier et
+l'adresse IP. Les données personnelles ne sont pas dupliquées dans le journal.
+
+Le PDF est produit en mémoire (`dompdf/dompdf`, même moteur que le rapport
+financier de la Phase 10A). Aucun fichier n'est écrit sur le disque et aucun
+chemin de stockage interne n'est exposé. Les ressources distantes, le PHP et le
+JavaScript sont désactivés dans le moteur de rendu.
+
+#### 5.7.3 Codes d'erreur
+
+| Cas | Statut | Code |
+|---|---|---|
+| Token absent ou invalide | `401` | `UNAUTHENTICATED` |
+| Compte inactif | `403` | `ACCOUNT_INACTIVE` |
+| Permission `members.view` absente | `403` | `FORBIDDEN` |
+| Membre inexistant | `404` | `NOT_FOUND` |
+| Erreur interne de génération | `500` | `SERVER_ERROR` |
+
+Les erreurs respectent l'enveloppe JSON standard (`success: false`, `message`,
+`code`, `errors`).
+
 ---
 
 ## 6. Gestion des événements
@@ -1749,6 +1835,7 @@ Résumé des endpoints :
 | Fidèles | PUT | `/members/{id}` |
 | Fidèles | POST | `/members/{id}/archive` |
 | Fidèles | POST | `/members/{id}/restore` |
+| Fidèles | GET | `/members/{id}/card/pdf` |
 | Événements | GET | `/events` |
 | Événements | POST | `/events` |
 | Événements | GET | `/events/{id}` |
@@ -1830,6 +1917,10 @@ Les éléments suivants doivent être confirmés avec le SFD, le document de bas
   les permissions sont déjà détenues par l'acteur ; blocage de la modification de
   ses propres rôles et protection du dernier administrateur actif. Ces règles sont
   implémentées en Phase 11A et restent à valider par le propriétaire.
+- Carte d'identification des membres (Phase 12A, bonus) : permission définitive
+  (`members.view` réutilisée par défaut), ajout éventuel d'une permission dédiée,
+  ajout éventuel d'un champ photo et d'un QR code avec mécanisme de vérification
+  sécurisé. Aucune de ces extensions n'est implémentée à ce stade.
 
 Ne pas inventer ces décisions pendant l'implémentation. Les signaler et demander validation lorsqu'elles bloquent une fonctionnalité.
 
@@ -1848,6 +1939,7 @@ Le contrat API est considéré comme correctement implémenté lorsque :
 - Les statistiques sont calculées à partir des données réelles.
 - Les devises sont traitées séparément.
 - Le rapport financier PDF est généré correctement.
+- La carte d'identification PDF d'un membre est générée correctement.
 - Les erreurs de validation sont exploitables par Flutter.
 - Les endpoints essentiels disposent de tests automatisés.
 

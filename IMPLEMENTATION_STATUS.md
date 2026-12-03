@@ -1,7 +1,7 @@
 # IMPLEMENTATION_STATUS.md — Paroisse360
 
-**Dernière mise à jour :** 2 décembre 2026
-**Version du suivi :** 2.4
+**Dernière mise à jour :** 3 décembre 2026
+**Version du suivi :** 2.5
 **Branche de travail :** `feature/project-foundation`
 
 ---
@@ -10,12 +10,12 @@
 
 | Élément | Statut |
 |---|---|
-| Phase actuelle | Phase 11B — Frontend Flutter de l'administration des utilisateurs (`TESTED`) |
+| Phase actuelle | Phase 12A — Backend Laravel de la carte d'identification des membres, bonus (`TESTED`) |
 | État global du MVP | `IN_PROGRESS` |
-| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, administration des utilisateurs backend `TESTED` (Phase 11A), autres modules métier `NOT_STARTED` |
+| Backend Laravel | Socle `TESTED`, fondations de données `TESTED`, authentification `TESTED`, module Fidèles `TESTED`, module Événements `TESTED`, module Contributions backend `TESTED`, module Dépenses backend `TESTED`, module Dashboard/statistiques backend `TESTED`, module Rapports PDF backend `TESTED`, administration des utilisateurs backend `TESTED` (Phase 11A), carte d'identification des membres backend `TESTED` (Phase 12A, bonus), autres modules métier `NOT_STARTED` |
 | Frontend Flutter | Socle `TESTED`, authentification Phase 4B `TESTED`, module Fidèles Phase 5B `TESTED` (+ intégration `ParoisseSuccessScreen`), module Événements Phase 6B `IMPLEMENTED`, module Contributions Phase 7B `TESTED`, module Dépenses Phase 8B `TESTED`, navigation globale Phase 9A `TESTED`, Dashboard frontend Phase 9C `TESTED`, Rapports PDF Phase 10B `TESTED` (validation manuelle à exécuter), administration des utilisateurs Phase 11B `TESTED` (validation manuelle à exécuter), autres modules métier `NOT_STARTED` |
-| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A/11A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B/11B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard, Rapports PDF et Utilisateurs) |
-| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `TESTED` (Phase 11B, 50 tests unitaires/widgets + 2 tests routeur) ; autres modules `NOT_STARTED` |
+| Intégration API réelle | `TESTED` (Phase 4A/4B auth ; Phase 5A/6A/7A/8A/9B/10A/11A/12A tests API Laravel ; Phase 5B/6B/7B/8B/9C/10B/11B câblées sur `/api/v1`, validation bout en bout émulateur à exécuter pour Dépenses, Dashboard, Rapports PDF et Utilisateurs ; carte d'identification Phase 12A backend uniquement) |
+| Modules métier | Fidèles backend `TESTED`, Fidèles frontend `TESTED` ; Événements backend `TESTED`, Événements frontend `IMPLEMENTED` (5 tests widget/provider en échec préexistants) ; Contributions backend `TESTED`, Contributions frontend `TESTED` (24 tests unitaires/widgets) ; Dépenses backend `TESTED`, Dépenses frontend `TESTED` (19 tests unitaires/widgets) ; Dashboard/statistiques backend `TESTED`, Dashboard frontend `TESTED` (11 tests unitaires/widgets + 2 tests routeur) ; Rapports PDF backend `TESTED`, Rapports PDF frontend `TESTED` (Phase 10B, 45 tests unitaires/widgets + 19 tests routeur) ; Administration des utilisateurs backend `TESTED` (26 tests API `UserTest`), frontend `TESTED` (Phase 11B, 50 tests unitaires/widgets + 2 tests routeur) ; Carte d'identification des membres backend `TESTED` (Phase 12A, bonus, 11 tests API `MemberCardTest`), frontend `NOT_STARTED` ; autres modules `NOT_STARTED` |
 | Livraison Android | APK debug `TESTED` sur émulateur `SM S9210` (Phase 4B) ; rebuild Phase 8B à vérifier ; parcours rapports PDF Phase 10B et utilisateurs Phase 11B à valider sur LDPlayer |
 
 Phase 4A a livré le cycle complet d'authentification et d'autorisation backend :
@@ -114,6 +114,17 @@ est accordée, la modification de ses propres rôles est masquée côté UI
 (`SELF_ROLE_CHANGE_FORBIDDEN`) et le backend reste l'autorité pour toutes les
 permissions. Aucune donnée fictive, aucun commit.
 
+Phase 12A (bonus) a livré le backend Laravel de la carte d'identification des
+membres : `GET /api/v1/members/{member}/card/pdf`, protégé par
+`members.view`. Le PDF est généré en mémoire avec `dompdf/dompdf` au format
+carte bancaire (85,6 × 54 mm) et affiche uniquement les données disponibles :
+nom complet, numéro de membre, statut, date d'inscription et identité
+paroissiale. Aucune photo n'est affichée, faute de champ dédié dans le schéma ;
+un monogramme est utilisé à la place. Le QR code est volontairement exclu. La
+génération est tracée dans `activity_logs` (`member.card.generated`). Aucune
+migration, aucun seeder, aucun fichier Flutter et aucun commit n'ont été
+ajoutés.
+
 ---
 
 ## 2. Backend — Laravel
@@ -136,8 +147,8 @@ permissions. Aucune donnée fictive, aucun commit.
 | Seeders de référence | `TESTED` | Rôles, permissions, devises, catégories, paramètres ; idempotents |
 | Seeder de démonstration | `TESTED` | `DemoDataSeeder` séparé, non exécuté par `DatabaseSeeder` |
 | Factories | `TESTED` | 10 nouvelles factories + `UserFactory` adaptée |
-| Tests backend | `TESTED` | 174 tests, 1581 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B + Phase 10A + Phase 11A) |
-| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur les fichiers Phase 9B, Phase 10A et Phase 11A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
+| Tests backend | `TESTED` | 185 tests, 1641 assertions, tous réussis (Phase 3 + Phase 4A + Phase 5A + Phase 6A + Phase 7A + Phase 8A + Phase 9B + Phase 10A + Phase 11A + Phase 12A) |
+| Style backend (Pint) | `TESTED` | `php vendor/bin/pint --test` réussi sur les fichiers Phase 9B, Phase 10A, Phase 11A et Phase 12A ; des écarts de formatage préexistants restent sur certains fichiers des phases Membres/Événements |
 | Authentification (login/logout/me) | `TESTED` | Phase 4A — Sanctum Bearer, rate limit 5/min, compte actif, tokens révocables |
 | Policies / middleware de permissions | `TESTED` | Middleware Spatie `permission` + `EnsureUserIsActive` validés par tests |
 | Module Fidèles (`/api/v1/members`) | `TESTED` | Phase 5A — Liste paginée, recherche, filtres, CRUD, archivage, restauration, journalisation |
@@ -147,6 +158,7 @@ permissions. Aucune donnée fictive, aucun commit.
 | Module Dashboard (`/api/v1/dashboard/*`) | `TESTED` | Phase 9B — Résumé membres/événements/finances, graphiques par devise, activités récentes, événements à venir, périodes UTC, permissions partielles, montants décimaux exacts |
 | Module Rapports PDF (`/api/v1/reports/financial/pdf`) | `TESTED` | Phase 10A — Rapport financier A4 par devise, période validée, répartitions par catégorie, solde exact, détails optionnels, permission `reports.financial.export`, traçabilité, PDF généré en mémoire |
 | Module Administration des utilisateurs (`/api/v1/users`) | `TESTED` | Phase 11A — Liste paginée, recherche, filtres rôle/activation, création, détails, modification, attribution de rôles contrôlée, activation/désactivation, protection du dernier administrateur, révocation des tokens, traçabilité |
+| Module Carte d'identification (`/api/v1/members/{member}/card/pdf`) | `TESTED` | Phase 12A (bonus) — Carte PDF 85,6 × 54 mm générée en mémoire, nom complet, numéro de membre, statut, date d'inscription, identité paroissiale, monogramme si photo absente, permission `members.view`, traçabilité ; aucune migration, aucun QR code |
 | Autres CRUD métier | `NOT_STARTED` | Paramètres et référentiels non exposés |
 
 ### Routes disponibles
@@ -169,6 +181,7 @@ GET  /api/v1/members/{member}        (auth:sanctum + actif + members.view) → 2
 PUT  /api/v1/members/{member}        (auth:sanctum + actif + members.update) → 200 / 401 / 403 / 404 / 422
 POST /api/v1/members/{member}/archive (auth:sanctum + actif + members.archive) → 200 / 401 / 403 / 404 / 409 / 422
 POST /api/v1/members/{member}/restore (auth:sanctum + actif + members.restore) → 200 / 401 / 403 / 404 / 409
+GET  /api/v1/members/{member}/card/pdf (auth:sanctum + actif + members.view) → 200 (application/pdf) / 401 / 403 / 404 / 500
 GET  /api/v1/events                  (auth:sanctum + actif + events.view) → 200 / 401 / 403 / 422
 POST /api/v1/events                  (auth:sanctum + actif + events.create) → 201 / 401 / 403 / 422
 GET  /api/v1/events/{event}          (auth:sanctum + actif + events.view) → 200 / 401 / 403 / 404
@@ -292,6 +305,7 @@ Le tableau ci-dessous reflète l'état réel de chaque module.
 | Dépenses | `TESTED` | `TESTED` (Phase 8A) | `TESTED` (Phase 8B) | `IMPLEMENTED` (câblage `/api/v1/expenses`, validation bout en bout émulateur à faire) | `TESTED` (18 tests API + 19 tests unitaires/widgets Flutter) |
 | Dashboard / statistiques | `TESTED` | `TESTED` (Phase 9B) | `TESTED` (Phase 9C) | `IMPLEMENTED` (câblage `/api/v1/dashboard/*`, validation émulateur à faire) | `TESTED` (14 tests API `DashboardTest` + 11 tests Flutter `dashboard`) |
 | Rapports financiers PDF | `NOT_STARTED` (aucune table dédiée) | `TESTED` (Phase 10A) | `TESTED` (Phase 10B) | `IMPLEMENTED` (câblage `/api/v1/reports/financial/pdf`, validation émulateur à faire) | `TESTED` (17 tests API `FinancialReportTest` + 45 tests Flutter `reports` + 19 tests routeur) |
+| Carte d'identification des membres (bonus Phase 12A) | `TESTED` (schéma existant, aucune migration) | `TESTED` (Phase 12A) | `NOT_STARTED` | `NOT_STARTED` | `TESTED` (11 tests API `MemberCardTest`) |
 
 `TESTED` sur les fondations DB signifie : migrations, contraintes, relations,
 seeders et factories vérifiés par tests. Cela ne vaut pas validation du module
@@ -317,6 +331,10 @@ métier complet.
 | `php artisan test` (Phase 10A) | 148 tests, 1446 assertions, tous réussis (aucune régression) |
 | `php artisan test --filter=UserTest` (Phase 11A) | 26 tests, 135 assertions, tous réussis |
 | `php artisan test` (Phase 11A) | 174 tests, 1581 assertions, tous réussis (aucune régression) |
+| `php artisan test --filter=MemberCardTest` (Phase 12A) | 11 tests, 60 assertions, tous réussis |
+| `php artisan test` (Phase 12A) | 185 tests, 1641 assertions, tous réussis (aucune régression) |
+| `php vendor/bin/pint --test` (fichiers Phase 12A) | Réussi sur les 5 fichiers créés/modifiés |
+| Génération PDF de contrôle (Phase 12A) | Carte 85,6 × 54 mm générée hors tests (18 216 octets, 1 page), rendu contrôlé visuellement : en-tête, nom, numéro, badge de statut, pied de carte, date d'inscription |
 | `php vendor/bin/pint --test` (fichiers Phase 11A) | Réussi sur les 12 fichiers créés/modifiés |
 | `php vendor/bin/pint --test` (fichiers Phase 10A) | Réussi sur les 7 fichiers créés/modifiés |
 | Génération PDF de contrôle (Phase 10A) | PDF A4 multi-devises généré hors tests (42 322 octets, 3 pages) ; template du rapport contrôlé visuellement via son rendu HTML (en-tête, métadonnées, tableaux, totaux, détails) |
@@ -421,10 +439,31 @@ Conformément aux documents de référence, les décisions suivantes ne doivent 
   propres rôles masquée ; activation/désactivation soumise à
   `users.deactivate`. Ces choix d'interface restent à valider par le
   propriétaire.
+- Carte d'identification des membres (Phase 12A, bonus) : réutilisation de la
+  permission `members.view` faute de permission dédiée validée ; carte générée
+  pour tout membre existant, y compris archivé, avec badge de statut explicite ;
+  aucune photo affichée car le schéma `members` n'a pas de champ photo ;
+  monogramme à la place ; QR code volontairement exclu ; logo paroissial limité
+  à un fichier local sûr issu de `parish_settings.logo_path` ; format physique
+  85,6 × 54 mm (carte bancaire). Ces choix restent à valider par le
+  propriétaire, notamment l'ajout éventuel d'une permission dédiée
+  (`members.card.export`) et d'un champ photo.
 
 ---
 
 ## 8. Prochaine étape recommandée
+
+**Phase 12A — Backend Laravel de la carte d'identification des membres (bonus) : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 11 tests `MemberCardTest`, suite complète 185 tests réussis, Pint réussi, rendu PDF contrôlé visuellement). Revue du rapport, tests manuels Postman et validation explicite du propriétaire requis avant de déclarer la phase `COMPLETED` et avant de commencer la Phase 12B.**
+
+Notes Phase 12A :
+- Endpoint ajouté : `GET /api/v1/members/{member}/card/pdf`, protégé par `members.view`, avec authentification Sanctum et compte actif. Membre inexistant → `404 NOT_FOUND`.
+- Service `MemberCardService` en lecture seule : nom complet, numéro de membre, statut (`Actif`/`Archivé`), date d'inscription, identité paroissiale (`parish_settings`), logo local optionnel et monogramme. Aucun champ absent n'est inventé.
+- Renderer `MemberCardPdfRenderer` réutilisant `dompdf/dompdf` comme la Phase 10A, avec ressources distantes, PHP et JavaScript désactivés. PDF généré en mémoire, une page de 242,65 × 153,07 points (85,6 × 54 mm), aucun fichier écrit sur le disque, aucun chemin exposé.
+- Réponse binaire avec `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="carte-membre_{member_number}.pdf"`, `Content-Length`, `Cache-Control: no-store` et `X-Content-Type-Options: nosniff`.
+- Génération tracée dans `activity_logs` (`member.card.generated`) avec le membre, son numéro, le nom du fichier et l'IP ; aucune donnée personnelle supplémentaire dupliquée.
+- Tests : 11 tests `MemberCardTest` (authentification, permission absente, compte inactif, membre inexistant, PDF valide et en-têtes, traçabilité, champs facultatifs et photo absente, logo absent, logo local sûr et rejet d'un chemin non sûr, identité construite, statut archivé, permission `members.view` seule).
+- Aucune migration, aucun seeder, aucune modification des modules métier existants, aucun fichier Flutter et aucun commit.
+- Vérifications manuelles Postman restant à exécuter : génération avec un compte `members.view`, membre actif, membre archivé, membre inexistant (`404`), compte sans permission (`403`), téléchargement et ouverture du PDF, contrôle du journal d'activité.
 
 **Phase 11B — Frontend Flutter de l'administration des utilisateurs : IMPLÉMENTÉ ET TESTÉ (`TESTED`, 50 tests `test/features/users`, 21 tests `test/app/router`, `flutter analyze --no-pub` sans erreur, suite complète 299 tests réussis pour 5 échecs préexistants dans `test/features/events/`). Validation manuelle sur émulateur et validation explicite du propriétaire requises avant de déclarer la phase `COMPLETED`.**
 

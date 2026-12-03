@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\ExpenseController;
 use App\Http\Controllers\Api\V1\FinancialReportController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\MemberCardController;
 use App\Http\Controllers\Api\V1\MemberController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -110,6 +111,11 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'throttle:60,1'])-
         ->whereNumber('member')
         ->middleware('permission:members.restore')
         ->name('api.v1.members.restore');
+
+    Route::get('/members/{member}/card/pdf', [MemberCardController::class, 'download'])
+        ->whereNumber('member')
+        ->middleware('permission:members.view')
+        ->name('api.v1.members.card.pdf');
 
     Route::get('/events', [EventController::class, 'index'])
         ->middleware('permission:events.view')
